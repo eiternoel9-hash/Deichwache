@@ -84,8 +84,8 @@ function amb(rain, river, over = 0) {
     AU.amb = { rain: mk('highpass', 1300, .3), river: mk('lowpass', 320, .7), over: mk('bandpass', 850, .6), wind: mk('bandpass', 420, 3) };
   }
   const t = c.currentTime, a = AU.amb;
-  a.rain.g.gain.setTargetAtTime(rain * .09, t, .3); a.river.g.gain.setTargetAtTime(river * .2, t, .3);
-  a.over.g.gain.setTargetAtTime(over * .25, t, .15); a.wind.g.gain.setTargetAtTime(rain * .035, t, .5);
+  a.rain.g.gain.setTargetAtTime(rain * .025, t, .3); a.river.g.gain.setTargetAtTime(river * .08, t, .3);
+  a.over.g.gain.setTargetAtTime(over * .25, t, .15); a.wind.g.gain.setTargetAtTime(rain * .01, t, .5);
   a.wind.f.frequency.setTargetAtTime(320 + 180 * Math.sin(t * .3), t, 1);
 }
 
@@ -131,7 +131,7 @@ export function music(on, mode = 'run') {
   if (!on) { MU.on = false; clearInterval(MU.id); MU.id = 0; if (MU.g && c) MU.g.gain.setTargetAtTime(0, c.currentTime, .1); return; }
   if (!c || !musOn()) return;
   if (!MU.g) { MU.g = c.createGain(); MU.g.connect(AU.out); }
-  MU.g.gain.setTargetAtTime(mode === 'run' ? .5 : .32, c.currentTime, .2);
+  MU.g.gain.setTargetAtTime(mode === 'run' ? 1.0 : .7, c.currentTime, .2);
   if (MU.on) return; MU.on = true; MU.next = c.currentTime + .08;
   MU.id = setInterval(() => { if (c.state !== 'running') return; const sp = 60 / MU.bpm / 4; while (MU.next < c.currentTime + .15) { mstep(MU.step++, MU.next); MU.next += sp; } }, 30);
 }
