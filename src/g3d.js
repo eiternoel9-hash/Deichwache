@@ -464,7 +464,7 @@ export function runner(v0, pool) {
   const R = {
     q: pool, qi: 0, v0, v: v0 * .75, vt: v0, dist: 0, lane: 1, px: 1, y: 0, vy: 0, roll: 0, rollQ: 0,
     lives: 3, shield: 0, mag: 0, boot: 0, x2: 0, score: 0, drops: 0, streak: 0, ok: 0, n: 0, xp: 0,
-    paused: false, over: false, ended: false, ents: [], nz: 26, gz: 70, gateEvery: Math.max(110, v0 * 11), ask: null, askShown: 0,
+    paused: false, over: false, ended: false, ents: [], nz: 26, gz: 50, gateEvery: Math.max(62, v0 * 6), ask: null, askShown: 0,
     ts: 1, tsT: 1, inv: 0, shake: 0, raf: 0, ro: null, wrongs: [], ph: 0, lastPow: 60, t: 0, last: performance.now(), busy: [0, 0, 0], flash: 0, hudS: ''
   };
   R.ro = E.ro;
@@ -630,7 +630,7 @@ export function runner(v0, pool) {
   };
   const gen = () => {
     while (R.nz < R.dist + 150) {
-      if (R.nz >= R.gz - 26) { gateAt(R.gz); R.nz = R.gz + 16; R.gz += R.gateEvery; continue; }
+      if (R.nz >= R.gz - 20) { gateAt(R.gz); R.nz = R.gz + 10; R.gz += R.gateEvery; continue; }
       const extra = pattern(R.nz);
       R.nz += extra + Math.max(R.vt * .82, R.vt * rnd(1.0, 1.5) * (1 - .3 * clamp(R.dist / 900, 0, 1)));
     }

@@ -984,7 +984,7 @@ function bannerH(x,W,H,D,draw){const g=RN.ask;if(!g)return 0;const fs=15.5*D;x.f
 
 const fx=(k,ms)=>{if(window.G3D){if(k)G3D.sfx(k);if(ms)G3D.buzz(ms)}};
 const use3D=()=>S.gfx!=='2d'&&!!window.G3D&&G3D.ok();
-window.G3Dp=import('./g3d.js?v=6').then(m=>(window.G3D=m)).catch(e=>{console.warn('3D nicht geladen',e);return null});
+window.G3Dp=import('./g3d.js?v=7').then(m=>(window.G3D=m)).catch(e=>{console.warn('3D nicht geladen',e);return null});
 window.HG={get S(){return S},get F(){return F},grade,save,shuf,esc,toast,hud,sheet,leaveGame,gameShell,dayNum,Wt,setRN:v=>{RN=v},runPool,solFor:it=>solFor(it)};
 window.dbg={get F(){return F},get R(){return RN}};home();
 }
