@@ -27,9 +27,22 @@ function ac() {
   for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
   AU.nb = b; return c;
 }
-export function unlock() { const c = ac(); if (c && c.state !== 'running') c.resume().catch(() => {}); }
-document.addEventListener('pointerdown', unlock, { capture: true });
-document.addEventListener('keydown', unlock, { capture: true });
+// iOS: Ton nur nach echtem Tippen (touchend/click), und Web Audio soll auch bei Lautlos-Schalter spielen
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+let silentEl = null;
+export function unlock() {
+  const c = ac(); if (!c) return;
+  if (c.state !== 'running') c.resume().catch(() => {});
+  try { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch (e) {}
+  try {
+    if (!silentEl) { silentEl = document.createElement('audio'); silentEl.setAttribute('playsinline', ''); silentEl.loop = true; silentEl.volume = 0.01;
+      const n = 4000, buf = new Uint8Array(44 + n), dv = new DataView(buf.buffer), w = (o, t) => { for (let i = 0; i < t.length; i++) buf[o + i] = t.charCodeAt(i); };
+      w(0, 'RIFF'); dv.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); w(36, 'data'); dv.setUint32(40, n, true); buf.fill(128, 44);
+      silentEl.src = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })); }
+    if (silentEl.paused) silentEl.play().catch(() => {});
+  } catch (e) {}
+}
+for (const ev of ['touchend', 'click', 'pointerup', 'keydown']) document.addEventListener(ev, unlock, { capture: true });
 export function setSound(on) { if (AU.out) AU.out.gain.value = on ? 0.9 : 0; }
 function env(g, t0, a, peak, dec) { g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + dec); }
 function tone(type, f0, f1, dur, vol, when = 0) {
