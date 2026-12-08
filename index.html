@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Deichwache">
+<meta name="theme-color" content="#0a5c8a" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#08131c" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<title>Deichwache Hydrologie</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE playful but calm study game, short sentences, German
+   IDEA a flood watch on a river dike: right answers hold the water, wrong ones let it rise
+   PICTURE sandbag wall between a river and a little house; water level moves live
+   COLOUR river blue field dominant, sandbag ochre support, alarm red accent; night river in dark
+   TYPE Archivo 800 wide display + Source Sans 3 text
+   LAYOUT one centred column (max 680px): scene on top, card below; home = scene, stats, modes, chapters */
+:root{color-scheme:light dark;--bg:light-dark(#eef6fb,#08131c);--card:light-dark(#fff,#0f1f2c);--ink:light-dark(#0d1b26,#e6f0f6);--mute:light-dark(#4f6372,#9db3c2);--river:light-dark(#0a5c8a,#3f9fd6);--deep:light-dark(#0a4a70,#0b2a40);--sand:light-dark(#d9a441,#e0b55a);--sandd:light-dark(#a7792a,#9c7a35);--red:light-dark(#d1381f,#ff6a4d);--ok:light-dark(#1b7a4b,#4fd18f);--line:light-dark(#cfdfe9,#21405a);--soft:light-dark(#e3f1fa,#12293a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.top{background:var(--deep);color:#fff;padding:14px max(4vw,14px) 0}
+.wrap{max-width:680px;margin:0 auto}
+.bar{display:flex;align-items:center;gap:10px;justify-content:space-between}
+h1{font:850 clamp(26px,6vw,38px)/1.05 Archivo,system-ui,sans-serif;font-stretch:115%;letter-spacing:-.02em;margin:0}
+.sub{color:#cfe6f4;font-size:15px;margin:2px 0 0}
+.pill{display:inline-flex;align-items:center;gap:6px;background:rgb(255 255 255/.14);border-radius:99px;padding:5px 12px;font-weight:700;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill.hot{background:var(--sand);color:#2a1d05}
+.scene{display:block;width:100%;height:auto;margin-top:10px}
+.scene .w{transition:transform .7s cubic-bezier(.3,1.4,.5,1)}
+.scene .flood{transition:opacity .6s}
+@media(prefers-reduced-motion:reduce){.scene .w,.scene .flood{transition:none}.wave{animation:none!important}}
+.wave{animation:wv 3s ease-in-out infinite alternate}
+@keyframes wv{to{transform:translateX(-14px)}}
+main{padding:16px max(4vw,14px) 40px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:clamp(16px,4vw,26px);box-shadow:0 3px 0 var(--line)}
+.card+.card,.card+.sec,.sec+.card{margin-top:16px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:space-between;color:var(--mute);font-size:14px}
+.meta b{color:var(--river)}
+.q{font:750 clamp(21px,5vw,26px)/1.22 Archivo,sans-serif;font-stretch:104%;margin:10px 0 16px;text-wrap:balance;hyphens:auto;overflow-wrap:break-word}
+.ctx{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:16px;margin:-6px 0 14px}
+.opts{display:grid;gap:10px}
+.opt{font:inherit;text-align:left;width:100%;min-height:52px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;line-height:1.3}
+.opt:hover:not(:disabled){border-color:var(--river)}
+.opt:disabled{cursor:default}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--card))}
+.opt.bad{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,var(--card))}
+.opt.sel{border-color:var(--river);background:var(--soft)}
+.opt.done{opacity:.45}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cols{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:10px}
+.cols .opts{align-content:start}
+.cols .opt{font-size:15px}
+.seq{list-style:none;padding:0;margin:0 0 12px;counter-reset:s}
+.seq li{counter-increment:s;padding:8px 10px 8px 40px;position:relative;border-left:3px solid var(--ok);margin:4px 0;background:color-mix(in srgb,var(--ok) 8%,transparent);border-radius:0 8px 8px 0;font-size:15px}
+.seq li::before{content:counter(s);position:absolute;left:10px;font-weight:800;color:var(--ok)}
+.step{border-top:1.5px dashed var(--line);padding:12px 0 4px}
+.step:first-of-type{border-top:0}
+.step label{display:block;font-weight:600;margin-bottom:6px}
+.inrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.inrow input{font:inherit;font-size:18px;width:9.5em;min-height:48px;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-variant-numeric:tabular-nums}
+.inrow .u{color:var(--mute);white-space:nowrap}
+.step .h{font-size:15px;color:var(--mute);margin:6px 0 0}
+.step.ok input{border-color:var(--ok)}.step.bad input{border-color:var(--red)}
+.res{font-weight:700;margin-top:6px}.res.ok{color:var(--ok)}.res.bad{color:var(--red)}
+.btn{font:700 17px/1 "Source Sans 3",sans-serif;min-height:50px;padding:0 20px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn.main{background:var(--river);border-color:var(--river);color:#fff}
+.btn.sand{background:var(--sand);border-color:var(--sand);color:#2a1d05}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.4;cursor:default}
+.btn small{font-weight:600;opacity:.8}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.fb{margin-top:16px;border-radius:12px;padding:14px;border:2px solid}
+.fb.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 9%,var(--card))}
+.fb.bad{border-color:var(--red);background:color-mix(in srgb,var(--red) 8%,var(--card))}
+.fb h3{margin:0 0 6px;font:800 20px/1.2 Archivo,sans-serif}
+.fb.ok h3{color:var(--ok)}.fb.bad h3{color:var(--red)}
+.fb p{margin:6px 0}
+.ese{background:color-mix(in srgb,var(--sand) 22%,var(--card));border-left:4px solid var(--sand);border-radius:0 8px 8px 0;padding:8px 12px;margin:10px 0 4px;font-size:16px}
+.ese b{display:block;font-size:13px;color:var(--sandd);letter-spacing:.02em}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.acts .btn{flex:1 1 auto;padding:0 14px}
+.link{background:none;border:0;color:var(--river);font:inherit;font-weight:700;padding:8px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;min-height:44px}
+.sec h2{font:800 20px/1.2 Archivo,sans-serif;margin:22px 0 10px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font:850 24px/1.1 Archivo,sans-serif;font-stretch:110%;font-variant-numeric:tabular-nums}
+.stat span{font-size:14px;color:var(--mute)}
+.xp{height:12px;border-radius:99px;background:var(--soft);overflow:hidden;margin:8px 0 2px}
+.xp i{display:block;height:100%;background:linear-gradient(90deg,var(--sand),var(--sandd));border-radius:99px;transition:width .6s}
+.modes{display:grid;gap:10px}
+.modes .btn{justify-content:space-between;min-height:58px;width:100%}
+.chaps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.chap{font:inherit;font-size:15px;text-align:left;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:8px 10px;cursor:pointer;min-height:58px}
+.chap[aria-pressed=true]{border-color:var(--river);background:var(--soft)}
+.chap .m{height:6px;border-radius:9px;background:var(--line);margin-top:6px;overflow:hidden}
+.chap .m i{display:block;height:100%;background:var(--ok)}
+.chap small{color:var(--mute)}
+.dots{display:flex;gap:4px;margin-top:10px;padding-bottom:12px}
+.dots i{flex:1;height:6px;border-radius:9px;background:rgb(255 255 255/.22)}
+.dots i.ok{background:#4fd18f}.dots i.bad{background:#ff6a4d}.dots i.now{background:#fff}
+.toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-200%);opacity:0;background:var(--sand);color:#2a1d05;font-weight:800;padding:10px 18px;border-radius:99px;box-shadow:0 6px 20px rgb(0 0 0/.25);transition:transform .35s,opacity .35s;z-index:20;white-space:nowrap}
+.toast.on{transform:translate(-50%,0);opacity:1}
+.sheet{position:fixed;inset:0;background:rgb(5 15 25/.6);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet>div{background:var(--card);width:min(760px,100%);max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px max(4vw,14px) 26px}
+.img{background:#fff;border-radius:8px;padding:6px;margin:10px 0;border:1px solid var(--line);overflow-x:auto}
+.img img{display:block;width:calc(var(--w) * .7px);max-width:none;height:auto}
+@media(max-width:700px){.img img{width:560px}}
+.fix{background:color-mix(in srgb,var(--red) 10%,var(--card));border-left:4px solid var(--red);padding:8px 12px;border-radius:0 8px 8px 0;font-size:16px}
+.big{font:900 clamp(44px,12vw,64px)/1 Archivo,sans-serif;font-stretch:115%;color:var(--river);font-variant-numeric:tabular-nums}
+.wl{list-style:none;padding:0;margin:8px 0 0}
+.wl li{border-top:1px solid var(--line);padding:8px 0;font-size:16px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.wl li span{flex:1}
+.hidden{display:none!important}
+.note{color:var(--mute);font-size:14px;margin-top:14px}
+@media(max-width:420px){.cols{grid-template-columns:1fr}.stats b{font-size:20px}}
+body.playing .scene,body.playing .top .dots{display:none}body.playing .top{padding-bottom:10px}body.playing main{padding-top:10px}
+.ghud{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.chip{font:700 15px/1 "Source Sans 3",sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);display:inline-flex;align-items:center;gap:8px;cursor:pointer;touch-action:none}
+.chip.bag{background:var(--sand);border-color:var(--sandd);color:#2a1d05;font-size:18px}.chip.bag i{width:26px;height:14px;border-radius:7px;background:#f3d18a;border:1.5px solid var(--sandd)}
+.chip.bag.empty{opacity:.5}.chip.pop{animation:pop .4s}.chip.pump.on{background:var(--river);color:#fff;border-color:var(--river)}
+@keyframes pop{50%{transform:scale(1.18)}}
+.field{position:relative;border-radius:14px;overflow:hidden;border:1.5px solid var(--line)}
+.field svg{display:block;width:100%;height:auto;touch-action:manipulation}
+svg.paused{filter:saturate(.4) brightness(.8)}
+.ov{position:absolute;inset:0;background:rgb(5 20 35/.72);display:flex;align-items:center;justify-content:center;padding:16px;text-align:center;color:#fff}
+.ov h3{font:850 22px/1.1 Archivo,sans-serif;margin:0 0 6px}.ov p{margin:0 0 10px;font-size:15px;line-height:1.35}
+.dmg{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:15px}.dmg .xp{flex:1;margin:0}.dmg b{font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right}
+.qp{padding:14px}.qs{font:700 18px/1.3 Archivo,sans-serif;margin:0 0 10px;hyphens:auto;overflow-wrap:break-word}
+.qp .opt{min-height:46px;padding:9px 12px;font-size:16px}.qp.pulse{box-shadow:0 0 0 4px var(--sand)}
+.ghost{position:fixed;width:44px;height:22px;border-radius:11px;background:var(--sand);border:2px solid var(--sandd);transform:translate(-50%,-50%);pointer-events:none;z-index:30}
+.blink{animation:bl .6s infinite alternate}@keyframes bl{to{opacity:.35}}
+.fall{animation:fl .5s linear infinite}@keyframes fl{to{stroke-dashoffset:-14}}
+@media(prefers-reduced-motion:reduce){.blink,.fall,.chip.pop{animation:none}}
+.dia{display:block;width:100%;height:auto;color:var(--ink);font-family:"Source Sans 3",sans-serif;user-select:none;-webkit-user-select:none}.dia.drag{touch-action:none;cursor:ns-resize}
+.tg circle{fill:color-mix(in srgb,var(--sand) 35%,transparent);stroke:var(--sandd);stroke-width:2;stroke-dasharray:4 3;cursor:pointer}.tg text{font-size:13px;font-weight:800;fill:var(--sandd);pointer-events:none}
+.tg.ok circle{fill:var(--ok);stroke:none}.tg.ok .lt{font-size:10.5px;font-weight:700;fill:var(--ok);paint-order:stroke;stroke:var(--card);stroke-width:3px}
+.tg.no circle{fill:color-mix(in srgb,var(--red) 40%,transparent);stroke:var(--red)}
+.chips,.vals{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.lab{font:600 15px/1.2 "Source Sans 3",sans-serif;min-height:44px;padding:8px 12px;border-radius:22px;border:2px solid var(--river);background:var(--card);color:var(--ink);cursor:grab;touch-action:none;hyphens:manual}
+.lab.sel{background:var(--river);color:#fff}.lab.done{border-color:var(--ok);color:var(--ok);opacity:.7}
+.ghostl{position:fixed;transform:translate(-50%,-120%);pointer-events:none;z-index:30;background:var(--river);color:#fff;box-shadow:0 6px 16px rgb(0 0 0/.3)}
+.shake{animation:sh .4s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.ct{border-collapse:collapse;margin-top:10px;font-size:14px;font-variant-numeric:tabular-nums;width:100%}.ct td{border:1px solid var(--line);padding:4px;text-align:right}
+.gm{display:grid;gap:10px}.gm button{font:inherit;text-align:left;border-radius:16px;border:0;padding:16px;cursor:pointer;color:#fff;display:grid;gap:2px;min-height:84px}
+.gm b{font:850 21px/1.1 Archivo,sans-serif;font-stretch:108%}.gm span{opacity:.9;font-size:15px}
+.gm .g1{background:linear-gradient(135deg,#0a5c8a,#0b3a58)}.gm .g2{background:linear-gradient(135deg,#a7792a,#7a5718)}.gm .g4{background:linear-gradient(135deg,#c2412b,#8a2a1a)}.gm .g3{background:linear-gradient(135deg,#1b7a4b,#11543a)}
+.rwrap{position:relative;border-radius:14px;overflow:hidden;border:1.5px solid var(--line);margin-inline:auto}
+#rc{display:block;width:100%;height:max(420px,calc(100svh - 110px));touch-action:none;user-select:none;-webkit-user-select:none}
+body.runner main{padding:8px max(2vw,6px) 12px}body.runner .top{padding-top:8px}body.runner h1{font-size:24px}
+.rpause{position:absolute;top:8px;right:8px;background:rgb(255 255 255/.9);border:0;color:#0d1b26;min-width:48px;justify-content:center;font-weight:900}
+.rcf{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);min-height:56px;font-size:18px;box-shadow:0 6px 18px rgb(0 0 0/.3);z-index:2}
+.rexp{max-height:100%;overflow:auto}.rexp p{font-size:15px}.rqq{font-weight:700;opacity:.85}.rese{background:rgb(255 255 255/.12);border-radius:8px;padding:6px 10px}
+.how{padding-left:1.1em;margin:0}.how li{margin:6px 0}
+</style>
+<style>
+html,body{overscroll-behavior:none}
+html{-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+ <div class="bar"><div><h1 id="ttl">Deichwache</h1><p class="sub" id="sub">Altfragen Schriftlich 2023 als Spiel</p></div>
+ <div id="hud" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"></div></div>
+ <svg class="scene" id="scene" viewBox="0 0 400 150" role="img" aria-label="Fluss, Sandsackdeich und Haus"></svg>
+ <div class="dots" id="dots"></div>
+</div></header>
+<main><div class="wrap" id="app"></div></main>
+<div class="toast" id="toast"></div>
+<div class="sheet hidden" id="sheet"><div id="sheetIn"></div></div>
+<script>
+{
+const QD=[[1,2,"Wie wird eine Regenspendelinie aus Niederschlagsdaten abgeleitet (mit Skizze)?",10,[["img/q01_0.webp",1093,730]],""],[2,2,"Welche unterschiedlichen Darstellungsformen der Regenspendenlinie gibt es?",5,[["img/q02_0.webp",1099,210]],""],[3,2,"Geben Sie drei Niederschlagsmechanismen an. Wodurch wird in allen drei Fällen der Niederschlag gebildet? In welcher Weise unterscheiden sich die Niederschlagsmechanismen in Hinblick auf Niederschlagsintensität und Ereignisdauer? (jeweils mit Skizze)",10,[["img/q03_0.webp",992,113],["img/q03_1.webp",1086,443]],""],[4,7,"Was ist das Flutplanverfahren? Wofür dient es?",5,[["img/q04_0.webp",1087,381]],""],[5,7,"Was sind die dem Einheitsganglinienverfahren zugrunde liegenden Annahmen?",5,[["img/q05_0.webp",993,146]],""],[6,7,"Geg: Effektivniederschlag i1=0.4, i2=0.5; UH u1=4.5, u2=11.0, u3=8.5, u4=3.0 (Einheiten Niederschlag mm/h, UH m3/s h/mm). Berechnen und zeichnen Sie die Direktabflussganglinie.",15,[["img/q06_0.webp",1137,493]],""],[7,9,"Geben Sie die fünf Schritte der Hochwasserstatistik an mit jeweils kurzer Erklärung. Wofür sind sie notwendig?",10,[["img/q07_0.webp",995,639]],""],[8,9,"Was ist der Unterschied zwischen einer Häufigkeitsverteilung und einer Dichtefunktion? Wie bestimmt man die empirische Jährlichkeit in der Praxis? Zeichnen und beschriften Sie eine Hochwasserwahrscheinlichkeitskurve mit Grundgesamtheit, Stichprobe und Achsen.",10,[["img/q08_0.webp",1025,256]],""],[9,9,"Wodurch können die Unsicherheiten des berechneten Hochwasserdurchflusses bei großen Jährlichkeiten verringert werden",5,[["img/q09_0.webp",993,212]],""],[10,3,"Was ist das Darcy’sche Gesetz? Geben Sie die Formel an. Gilt das Darcy’sche Gesetz auch für den Oberflächenabfluss auf einem Hang? Wenn ja, mit welchen Einschränkungen?",10,[["img/q10_0.webp",994,297]],""],[11,3,"Fertigen Sie eine Skizze des Darcy Versuches an (mit Beschriftung).",10,[["img/q11_0.webp",263,222]],""],[12,3,"Was bedeutet “TDR”? Erläutern Sie das Funktionsprinzip?",5,[["img/q12_0.webp",994,196]],""],[13,9,"Berechnen Sie das HQ40 für die untenstehende jährliche Reihe von Hochwasserscheiteln mittels graphischer Auftragung der empirischen Jährlichkeiten und visueller Anpassung der Verteilungsfunktion. Jahreshöchstwerte des Durchflusses am Pegel Wienerbruck (Einzugsgebietsfläche 135 km2) in den Jahren 1997-2016: 12.5; 44.4; 16.0; 36.2; 42.2; 13.1; 14.9; 21.5; 39.4; 61.9; 20.2; 11.1; 12.8; 116.5; 32.3; 8.1; 17.2; 17.3; 42.1; 39.8 (Angaben in m3/s).",15,[["img/q13_0.webp",655,371]],""],[14,10,"Wofür wird die Index-Flood Methode verwendet?",5,[["img/q14_0.webp",1006,398]],""],[15,2,"Was ist ein Obrometer, ein Ombrograph, ein Totalisator? Skizzieren Sie das Ombrometer und den Totalisator und beschreiben Sie die Funktionsprinzipien.",10,[["img/q15_0.webp",995,604]],""],[16,2,"Welche Faktoren können die Genauigkeit von Niederschlagsmessungen beeinträchtigen?",5,[["img/q16_0.webp",1019,278],["img/q16_1.webp",769,62]],""],[17,4,"Wie ist der Grundwasserspiegel definiert? Was ist der Unterschied zwischen freiem und gespanntem Grundwasser?",10,[["img/q17_0.webp",994,228]],""],[18,4,"Was versteht man unter einem Peilrohr mit Packer? Wofür dient es? Was versteht man unter einem Lichtlot?",5,[["img/q18_0.webp",996,275]],""],[19,4,"Was versteht man unter einem Pumpversuch? Wofür dient er? Wie wird die Formel für die Auswertung des Pumpversuches abgeleitet? (mit Skizze)",10,[["img/q19_0.webp",994,657],["img/q19_1.webp",538,48]],""],[20,8,"Was ist die maßgebliche Einflussgröße zur Reduktion des Scheitels einer Hochwasserwelle? Wodurch entsteht die Hysterese bei der Wasserstands-Durchfluss-Beziehung?",10,[["img/q20_0.webp",991,276]],""],[21,8,"Welche 2 Gruppen von Wellenablaufmodellen gibt es? Nimmt die Fließgeschwindigkeit mit zunehmendem Stricklerbeiwert zu oder ab?",10,[["img/q21_0.webp",1067,272]],""],[22,8,"Wie bestimmt man die Parameter bei hydrologischen Verfahren des Wellenablaufes?",5,[["img/q22_0.webp",996,212]],""],[23,6,"Wer erhebt in Österreich hydrologische Daten? Wie erhält man sie? Welche Datenarten werden publiziert und wo?",5,[["img/q23_0.webp",995,198]],""],[24,6,"Was ist ein Pegelschlüssel? Wofür dient er und wie erhält man ihn? Beschreiben Sie die Teilschritte mit Skizze. Welche Unsicherheiten des Pegelschlüssels treten auf und wodurch kommen sie zustande?",15,[["img/q24_0.webp",635,47],["img/q24_1.webp",998,628]],""],[25,1,"Was ist der Unterschied zwischen dem topographischen, wirksamen und hydrographischen Einzugsgebiet?",5,[["img/q25_0.webp",994,296]],""],[26,4,"Berechnen Sie den gesamten mittleren Grundwasserdurchfluss für diesen Grundwasserleiter.",10,[["img/q26_0.webp",940,221]],"Von einem Grundwasserleiter sind die folgenden mittleren Größen bekannt: Gefälle=0,22‰, Porosität=30%, Durchlässigkeitsbeiwert: kf=5*10^-2m/s, Mächtigkeit=10m, Breite des Grundwasserstroms=2,5km, Länge=15 km, Flurabstand = 2m. Innerhalb des Gebietes soll ein Brunnen errichtet werden."],[27,4,"Innerhalb der Fläche, in der die Fließzeit zum Brunnen weniger als 60 Tage beträgt (60 Tage Grenze) besteht das Verbot, organische Dünger aufzubringen. Wie weit erstreckt sich diese Grenze grundwasserstromaufwärts vom Brunnen gerechnet?",10,[["img/q27_0.webp",774,144]],"Von einem Grundwasserleiter sind die folgenden mittleren Größen bekannt: Gefälle=0,22‰, Porosität=30%, Durchlässigkeitsbeiwert: kf=5*10^-2m/s, Mächtigkeit=10m, Breite des Grundwasserstroms=2,5km, Länge=15 km, Flurabstand = 2m. Innerhalb des Gebietes soll ein Brunnen errichtet werden."],[28,4,"Was ist die theoretische Basis für Ihre Vorgangsweise?",5,[["img/q28_0.webp",1000,179]],"Von einem Grundwasserleiter sind die folgenden mittleren Größen bekannt: Gefälle=0,22‰, Porosität=30%, Durchlässigkeitsbeiwert: kf=5*10^-2m/s, Mächtigkeit=10m, Breite des Grundwasserstroms=2,5km, Länge=15 km, Flurabstand = 2m. Innerhalb des Gebietes soll ein Brunnen errichtet werden."],[29,9,"Zeichnen Sie eine Dichtefunktion und eine Verteilungsfunktion (mit Beschriftung der Achsen). Verwenden Sie den Hochwasserdurchfluss als Zufallsvariable. Auf welcher Achse liegt die Zufallsvariable, welche Variable auf der anderen Achse?",10,[["img/q29_0.webp",970,210]],""],[30,9,"Die Bauumleitung einer Wasserbaustelle soll auf ein 5 jährliches Hochwasser ausgelegt werden. Wie groß ist die Wahrscheinlichkeit, dass die Baustelle mindestens einmal geflutet wird, wenn die Bauzeit vier Jahre beträgt.",5,[["img/q30_0.webp",585,280]],""],[31,9,"Was sind historische Hochwässer? Wie werden sie verwendet? Zeichnen Sie ein Beispiel und diskutieren Sie die Vorteile und Nachteile der Verwendung historischer Hochwässer.",10,[["img/q31_0.webp",995,164],["img/q31_1.webp",388,195]],""],[32,3,"Sind die Kapillarkräfte im trockenen oder feuchten Boden größer? Wie misst man den Wassergehalt? Wie hängt der Wassergehalt mit den Kapillarkräften zusammen?",10,[["img/q32_0.webp",1001,196]],""],[33,3,"Was bedeuten die Begriffe \"Feldkapazität\" und \"Permanenter Welkepunkt\"?",5,[["img/q33_0.webp",993,177]],""],[34,3,"Gilt das Darcy’sche Gesetz auch im ungesättigten Bereich des Bodens? Wenn ja, mit welchen Einschränkungen?",10,[["img/q34_0.webp",993,148]],""],[35,1,"Was ist die Kontinuitätsgleichung in der Hydrologie und aus welchen Termen besteht sie? Welche Prozesse tragen zum Speicherterm bei. Wie wird der Speicherterm üblicherweise bestimmt? Warum?",10,[["img/q35_0.webp",993,397],["img/q35_1.webp",995,128]],""],[36,7,"Berechnen Sie den Scheitelabfluss eines Abflussereignisses: Einzugsgebietsfläche 120 km2, Niederschlagshöhe 110 mm, Abflussbeiwert 0.4, Gesamtdauer des Abflussereignisses: 36h, Form der Abflussganglinie: dreiecksförmig.",10,[["img/q36_0.webp",828,498]],""],[37,3,"Was wird durch die Saugspannungskurve beschrieben? Fertigen Sie eine Skizze mit Achsenbeschriftung an.",10,[["img/q37_0.webp",997,253]],""],[38,3,"Ist die Saugspannung im trockenen oder im feuchten Boden größer? Warum?",10,[["img/q38_0.webp",994,102]],""],[39,9,"Was versteht man unter folgenden Begriffen (Definition + Skizze): Stichprobe, Grundgesamtheit, Häufigkeitsverteilung, Summenhäufigkeit, Dichtefunktion, Verteilungsfunktion.",15,[["img/q39_0.webp",1005,312],["img/q39_1.webp",983,461]],""],[40,6,"Was versteht man unter dem SCS-CN Verfahren? Was sind die Eingangsgrößen, was wird damit berechnet, was sind die Annahmen?",10,[["img/q40_0.webp",1007,527]],""],[41,6,"Welche zwei Teilaufgaben gibt es bei der Berechnung der Abflussganglinie aus dem Niederschlag?",5,[["img/q41_0.webp",1005,293]],""],[42,7,"Was versteht man unter dem Einheitsganglinien Verfahren? Was sind die Eingangsgrößen, was wird damit berechnet, was sind die Annahmen?",10,[["img/q42_0.webp",994,482]],""],[43,7,"Für ein Ereignis sind Niederschlagsmessungen und der UH vorhanden. Welche zusätzliche Information ist notwendig, um die Direktabflussganglinie zu berechnen? Welche zusätzliche Information ist notwendig, um die Abflussganglinie zu berechnen?",5,[["img/q43_0.webp",994,183]],""],[44,4,"Wie kann man die Richtung des Grundwasserstroms messen?",5,[["img/q44_0.webp",1001,176]],""],[45,6,"Welche Abflussmechanismen am Hang unterscheidet man? (mit Skizzen) Zeichnen Sie typische Abflussganglinien für die Mechanismen.",10,[["img/q45_0.webp",839,253],["img/q45_1.webp",600,1156]],""],[46,6,"Was ist ein Venturikanal? Wofür dient er?",5,[["img/q46_0.webp",994,135]],""],[47,3,"Warum besitzt das Darcy’sche Gesetz ein negatives Vorzeichen?",10,[["img/q47_0.webp",992,78]],""],[48,3,"Was sind Makroporen? Wie hängt der Sättigungswassergehalt mit dem Hohlraumanteil zusammen?",10,[["img/q48_0.webp",994,542]],""],[49,4,"Wodurch unterscheiden sich Filtergeschwindigkeit und Abstandsgeschwindigkeit? Geben Sie die Beziehung zwischen diesen beiden Größen an.",5,[["img/q49_0.webp",993,246]],""],[50,2,"Wofür wird der Bemessungsniederschlag benötigt? Wie berechnet man den Gebietsniederschlag? Warum ist die Berechnung des Gebietsniederschlags notwendig?",10,[["img/q50_0.webp",998,402]],""],[51,2,"Was versteht man zwischen Z-R Beziehung beim Niederschlag?",5,[["img/q51_0.webp",1000,215]],""],[52,6,"Was versteht man unter dem Direktabflussvolumen? Wie hängt das Direktabflussvolumen mit dem Ereignisniederschlag zusammen? Wie hängt das Direktabflussvolumen mit der Abflusshöhe zusammen?",10,[["img/q52_0.webp",994,671]],""],[53,6,"In welchen Situationen werden Verdünnungsverfahren für die Abflussmessung verwendet? Welche Voraussetzungen müssen für die Anwendung des Verfahrens erfüllt sein, was sind die Vorteile?",5,[["img/q53_0.webp",995,195]],""],[54,6,"Berechnen Sie die mittlere jährliche Abflussspende der Donau bei Wien. Mittlerer Durchfluss 2000 m3/s, Einzugsgebietsfläche 100 000 km2.",10,[["img/q54_0.webp",495,74]],""],[55,6,"Wie wird der Ereignisbeiwert aus Abflussdaten berechnet (mit Skizze)? = Frage 52",10,[["img/q55_0.webp",409,323]],""],[56,10,"Was versteht man unter Hochwasserlängenschnitt, Hüllkurve, Hochwasserspenden-diagramm? Beschreiben Sie die drei Verfahren mit Skizze. Wofür dienen sie jeweils?",10,[["img/q56_0.webp",995,844],["img/q56_1.webp",993,271]],""],[57,6,"Was gibt eine Dauerlinie an? Was ist sie statistisch gesehen? Wie ist das Q95 definiert? Zeichnen Sie schematisch die Dauerlinien für einen alpinen Fluss und einen Tieflandfluss.",10,[["img/q57_0.webp",994,467]],""],[58,8,"Was ist die große Problemstellung beim Thema Wellenablauf?",5,[["img/q58_0.webp",995,543]],""],[59,8,"Wie groß ist das notwendige Retentionsvolumen eines Polders? Warum erhöht ein Hochwasserschutzdamm die Wellengeschwindigkeit in einem Gerinne?",10,[["img/q59_0.webp",994,152]],""],[60,8,"Was sind die Eingangsgrößen in ein hydrodynamisches Modell? Was ist das Energieliniengefälle? Wann werden numerische, wann analytische Verfahren zur Lösung der St. Venant’schen Gleichungen verwendet?",10,[["img/q60_0.webp",994,259]],""],[61,1,"In welcher Weise hängt die Energiebilanz der Erdoberfläche mit der Wasserbilanz zusammen?",5,[["img/q61_0.webp",993,101]],""],[62,5,"Was ist ein Doppelringinfiltrometer? Wofür dient der Doppelring? (mit Skizze)",5,[["img/q62_0.webp",994,260]],""],[63,3,"Wie hängt die hydraulische Durchlässigkeit mit der Bodenfeuchte zusammen (mit Skizze)? Warum? Wie hängt die Bodenfeuchte mit der Saugspannung zusammen? Warum?",10,[["img/q63_0.webp",995,216],["img/q63_1.webp",994,288]],""],[64,6,"Wie kann der Ereignisabflussbeiwert berechnet werden, wenn keine Abflussdaten zur Verfügung stehen? Erklären Sie ein dafür geeignetes Verfahren mit Skizze",10,[["img/q64_0.webp",989,189]],""]];
+const CH={1:'Einführung',2:'Niederschlag',3:'Boden',4:'Grundwasser',5:'Infiltration',6:'Abflussbildung',7:'Abflusskonzentration',8:'Gerinne & Wellen',9:'HW/NW-Statistik',10:'Regionale Methoden'};
+const QN={};for(const[n,k,q,p,img,ctx]of QD)QN[n]={n,k,q,p,img,ctx};
+const FIX={26:'Die Musterlösung schreibt Gefälle 0,22 %. Gemeint ist 0,22 ‰ (Promille). Gerechnet wird richtig mit 0,22·10⁻³.',
+60:'Korrektur: Die Musterlösung nennt Kontinuitäts- und Bewegungsgleichung als „Eingangsgrößen". Das sind die Modellgleichungen. Eingangsgrößen sind: Geometrie (Querprofile, Sohlgefälle), Rauheit k_St, Randbedingungen (Zuflussganglinie oben, Wasserstand oder Schlüsselkurve unten) und Anfangsbedingungen.',
+33:'Die Zahlen 1,8 bis 2,5 sind pF-Werte (log der Saugspannung), kein Wassergehalt. Welkepunkt: pF ≈ 4,2.',
+61:'Die Verdunstungswärme liegt bei rund 2,45 MJ pro kg Wasser. Die Musterlösung rundet grob auf 2000 kJ.',
+27:'Auch hier: Gefälle 0,22 ‰, nicht %.'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f=(v,d)=>{if(!isFinite(v))return'–';const a=Math.abs(v);if(d==null)d=a>=1000?0:a>=100?1:a>=10?2:a>=1?2:a>=.01?3:4;return(+v.toFixed(d)).toLocaleString('de-AT',{maximumFractionDigits:d})};
+const sup=s=>s.replace(/-/g,'⁻').replace(/\d/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]);
+const sci=v=>{if(v===0)return'0';const e=Math.floor(Math.log10(Math.abs(v)));if(e>=-2&&e<4)return f(v,4);const m=v/10**e;return f(m,2)+'·10'+sup(String(e))};
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const today=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
+const dayNum=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
+// mc(n, frage, richtig, [falsch...], erklärung, eselsbrücke)
+// tf(n, aussage, wahr?, erklärung, eselsbrücke)
+// pr(n, frage, [[links, rechts]...], erklärung, eselsbrücke)
+// od(n, frage, [schritte in richtiger Reihenfolge], erklärung, eselsbrücke)
+const IT=[];
+const add=(o)=>{o.id=o.t+o.n+'_'+IT.filter(x=>x.n===o.n&&x.t===o.t).length;IT.push(o)};
+const mc=(n,q,r,w,x,e)=>add({t:'mc',n,q,r,w,x,e});
+const tf=(n,q,v,x,e)=>add({t:'tf',n,q,v,x,e});
+const pr=(n,q,p,x,e)=>add({t:'pr',n,q,p,x,e});
+const od=(n,q,s,x,e)=>add({t:'od',n,q,s,x,e});
+
+// Kap. 1 Einführung
+pr(25,'Welches Einzugsgebiet ist welches?',[['Topographisch','Oberirdisch, aus Karte oder DGM, von Wasserscheide zu Wasserscheide'],['Wirksam','Durch Zu- oder Ableitungen verändert, z. B. Kraftwerks-Überleitung'],['Hydrographisch','Unterirdisch, über Geologie und Markierversuche bestimmt']],'Meist sind ober- und unterirdisches Gebiet ähnlich. Wenn nicht, braucht man Geologie und Tracer.','Topo = Landkarte. Wirksam = was wirklich ankommt, Rohre mitgezählt. Hydrographisch = was unter der Erde fließt.');
+mc(25,'Wie wird die Grenze des topographischen Einzugsgebiets gezogen?','Senkrecht zu den Höhenschichtlinien, von Wasserscheide zu Wasserscheide',['Parallel zu den Höhenschichtlinien entlang des Flusses','Entlang der Grundwasser-Gleichen','Mit Thiessen-Polygonen um die Pegel'],'Wasser fließt senkrecht zu den Höhenlinien bergab. Die Grenze läuft über die Kämme.','Ein Regentropfen auf dem Dachfirst entscheidet sich: links oder rechts. Der First ist die Wasserscheide.');
+mc(35,'Wie lautet die Wasserbilanz (Kontinuitätsgleichung)?','N = Q + Q_GW + ET ± ΔS ± W',['N = Q · a · A_E','Q = −k · A · ΔΦ/Δs','N = h_eff + V_a + V_k'],'N Niederschlag, Q Abfluss, Q_GW Grundwasserabfluss, ET Verdunstung, ΔS Speicheränderung, W Wasserverbrauch.','Wie ein Konto: Was reinkommt (N) geht raus (Q, Q_GW, ET, W) oder bleibt am Konto (ΔS).');
+mc(35,'Warum lässt man den Speicherterm ΔS oft weg?','Über lange Zeiträume (10 bis 30 Jahre) gleicht er sich aus und ist sehr klein',['Weil Schnee und Grundwasser nie gespeichert werden','Weil er immer gleich dem Niederschlag ist','Weil er nur in Städten vorkommt'],'ΔS ist schwer zu messen. Über viele Jahre heben sich Füllen und Leeren auf.','Ein Kühlschrank ist mal voll, mal leer. Über 20 Jahre gemittelt ändert sich der Inhalt kaum.');
+tf(35,'Stauseen, Karsthöhlen, Grundwasser und Schnee tragen zum Speicherterm ΔS bei.',true,'Alles, wo Wasser zwischengelagert wird, gehört zu ΔS.');
+mc(61,'Wie hängen Energie- und Wasserbilanz zusammen?','Über die Verdunstung: Sie verbraucht latente Wärme',['Über den Niederschlag, der Wärme freisetzt','Über den Grundwasserabfluss','Gar nicht, die Bilanzen sind unabhängig'],'Verdunsten kostet rund 2,45 MJ pro kg Wasser (die Musterlösung schreibt grob 2000 kJ). Diese Energie fehlt dann zum Erwärmen. Feuchte Oberflächen verdunsten mehr.','Schwitzen kühlt: Das verdunstende Wasser nimmt Wärme mit.');
+
+// Kap. 2 Niederschlag
+od(1,'Bring die Schritte zur Regenspendenlinie in die richtige Reihenfolge.',['Mittlere Intensität im gleitenden Fenster der Dauer t_D berechnen','Pro Jahr den Größtwert herausschreiben (Jahresmaxima)','Extremwertstatistik: F(x) bestimmen, T = 1/(1 − F(x))','Für weitere Dauerstufen wiederholen: Regenreihe'],'Erst Fenster, dann Jahresmaxima, dann Statistik, dann alle Dauern.','Fenster, Jahr, Statistik, Wiederholen: „Fenster jagen, Statistik wiederholen".');
+mc(1,'Warum nimmt man ein gleitendes Fenster (floating window) der Dauer t_D?','Nur Niederschläge gleicher Dauer sind vergleichbar',['Damit Messfehler herausfallen','Weil der Ombrograph nur stündlich misst','Damit die Jahressumme stimmt'],'Ein 1-h-Regen und ein 12-h-Regen sind nicht vergleichbar. Darum für jede Dauer getrennt auswerten.');
+mc(2,'Was ist bei der Regenspendenlinie immer der Kurvenparameter?','Die Niederschlagsdauer t_D',['Die Jährlichkeit T','Die Niederschlagsintensität i_N','Die Einzugsgebietsfläche'],'Auf der x-Achse liegt T. Auf der y-Achse h_N oder i_N. Jede Kurve gehört zu einer Dauer t_D.','Mehrere Linien übereinander, jede mit Etikett „6 h", „12 h": das Etikett ist die Dauer.');
+tf(2,'Zwischen Niederschlagshöhe und Intensität gilt h_N = i_N · t_D.',true,'Höhe = Intensität mal Dauer. Wie Strecke = Geschwindigkeit mal Zeit.');
+pr(3,'Welcher Niederschlagsmechanismus ist welcher?',[['Orographisch','Luft wird an einem Gebirge gehoben und kühlt ab'],['Advektiv (Front)','Warme Luft gleitet über kalte: schwach, aber lang'],['Konvektiv','Boden heizt Luft auf, sie steigt: kurz, aber heftig (Gewitter)']],'Gemeinsam ist allen: Luft steigt auf, kühlt ab, kann weniger Wasserdampf halten, es regnet.','Oro = Berg. Konvektiv = Kochtopf, blubbert kurz und heftig. Advektiv = Decke über das Bett gleiten lassen, lang und ruhig.');
+mc(3,'Wodurch entsteht in allen drei Mechanismen der Niederschlag?','Luft kühlt ab, der Sättigungsdampfdruck sinkt, Wasser kondensiert und fällt aus',['Luft erwärmt sich und kann mehr Wasser aufnehmen','Wind presst Wasser aus den Wolken','Der Luftdruck steigt am Boden'],'Kalte Luft hält weniger Wasser. Der Rest fällt als Niederschlag.','Kalte Flasche aus dem Kühlschrank: außen bilden sich Tropfen.');
+tf(3,'Advektiver Niederschlag hat hohe Intensität bei kurzer Dauer.',false,'Umgekehrt: Advektiv ist schwach und lang. Konvektiv (Gewitter) ist heftig und kurz.');
+pr(15,'Welches Messgerät macht was?',[['Ombrometer','Sammelgefäß mit Skala, täglich vom Beobachter abgelesen'],['Ombrograph','Schreiber: Waage oder Kippwippe, zeichnet zeitlich auf'],['Totalisator','Sammelt monatelang, Ölfilm gegen Verdunstung, ca. 5 m hoch']],'Ombrometer ist einfach und zuverlässig. Ombrograph liefert Intensitäten. Totalisator für unzugängliche Orte.','-meter misst, -graph schreibt (wie Seismograph), Totalisator = Summe total über lange Zeit.');
+mc(15,'Wozu ist im Totalisator eine Ölschicht?','Damit das gesammelte Wasser nicht verdunstet',['Damit Schnee schneller schmilzt','Damit die Wippe leichter kippt','Damit Vögel nicht trinken'],'Er wird nur ca. 2-mal im Jahr abgelesen. Ohne Öl wäre viel verdunstet.');
+mc(15,'Welcher Ombrograph-Typ erfasst auch Schnee gut?','Der mit Wägeprinzip',['Der mit Kippwippe','Der mit Schwimmer','Keiner, Schnee geht nie'],'Die Waage wiegt die Masse, egal ob Regen oder Schnee. Die Wippe kippt bei Schnee nicht sauber.');
+mc(16,'Was beeinträchtigt die Niederschlagsmessung am meisten?','Wind: Der Sog trägt Tropfen am Gefäß vorbei',['Sonnenlicht auf dem Gefäß','Die Farbe des Gefäßes','Der Luftdruck'],'Wind erzeugt Sog (Bernoulli), es wird zu wenig gemessen. Bei Schnee noch stärker. Weitere Faktoren: Verdunstung, Verstopfung, Schnee bei manchen Prinzipien. Abhilfe: Windschutz.','Schnee ist leicht wie Federn, der Wind pustet ihn weg.');
+tf(16,'Bei Schnee ist der Windfehler kleiner als bei Regen.',false,'Größer. Schneeflocken sind leichter und werden vom Sog stärker abgelenkt.');
+mc(50,'Wofür braucht man den Bemessungsniederschlag?','Als Input für Niederschlag-Abfluss-Modelle, um ein Bemessungshochwasser zu berechnen',['Um den Pegelschlüssel zu eichen','Um die Grundwasserrichtung zu messen','Um die Verdunstung zu bestimmen']);
+mc(50,'Mit welchen Methoden berechnet man den Gebietsniederschlag?','Thiessen-Polygone und Isohyeten',['Index-Flood und Hüllkurve','Momentenmethode und Optimierung','SCS-CN und Flutplan'],'Gebietsniederschlag = repräsentativer Mittelwert für das ganze Gebiet aus Punktmessungen. Man braucht ihn, weil Abfluss vom ganzen Gebiet kommt.','Thiessen = jedes Grundstück bekommt den Regen der nächsten Station. Isohyeten = Höhenlinien, aber für Regen.');
+mc(51,'Was beschreibt die Z-R-Beziehung?','Den Zusammenhang zwischen Radarreflektivität Z und Regenintensität R',['Zeit und Regenmenge im Ombrographen','Zulauf und Rücklauf eines Speichers','Zone und Region bei regionalen Methoden'],'Das Radar schickt einen Strahl, Tropfen reflektieren ihn. Aus Z rechnet man R zurück. Es hängt auch vom Tropfendurchmesser D ab: R = f(Z, D).','Z wie Zurückgeworfen, R wie Regen.');
+
+// Kap. 3 Boden
+mc(10,'Wie lautet das Darcy-Gesetz?','Q = −k · A · ΔΦ/Δs',['Q = k_St · A · R^(2/3) · I^(1/2)','Q = k · A · Δs/ΔΦ','Q = a · i_N · A_E'],'Q Durchfluss, k Durchlässigkeit (m/s), A Querschnitt, ΔΦ Potentialdifferenz, Δs Fließlänge. Die Strickler-Formel ist für Gerinne, nicht für Boden.','Darcy = Druckunterschied durch Sand. Strickler = Fluss.');
+mc(10,'Gilt das Darcy-Gesetz für Oberflächenabfluss am Hang?','Nein, laut Lösung nur für Strömung im Boden (poröses Medium)',['Ja, uneingeschränkt','Ja, aber nur bei Schnee','Nur wenn k größer als 1 m/s ist'],'Darcy beschreibt langsames Sickern durch Poren. Oberflächenabfluss ist freies Fließen, dafür nimmt man Gerinne-Formeln.');
+pr(11,'Was ist was beim Darcy-Versuch?',[['ΔΦ','Höhenunterschied der Wasserspiegel in den Standrohren'],['Δs','Länge der Sandprobe (Fließweg)'],['A','Querschnittsfläche des Zylinders'],['Q','Durchfließende Wassermenge pro Zeit']],'Skizze: schräger, mit Sand gefüllter Zylinder, vorne und hinten ein Standrohr, Wasser fließt durch.','Ein Strohhalm voll Sand: oben Wasser rein, unten raus. Je höher der Unterschied, desto mehr fließt.');
+mc(47,'Warum hat das Darcy-Gesetz ein Minuszeichen?','Wasser fließt vom höheren zum niedrigeren Potential',['Weil k immer negativ ist','Weil Q nach oben gezählt wird','Damit die Einheit stimmt'],'Der Gradient zeigt bergauf, das Wasser fließt bergab. Das Minus dreht die Richtung um.','Wasser rinnt den Berg hinunter, nie hinauf.');
+mc(12,'Wofür steht TDR?','Time Domain Reflectometry',['Total Drainage Rate','Thermal Diffusion Ratio','Time Dependent Runoff'],'Eine Methode zur Messung des Wassergehalts im Boden.');
+mc(12,'Wie misst TDR die Bodenfeuchte?','Ein elektromagnetisches Signal läuft entlang von Stäben; seine Geschwindigkeit hängt von der Dielektrizitätszahl und damit vom Wasser ab',['Man wiegt die Probe vor und nach dem Trocknen','Ein Schwimmer hebt sich mit dem Wasser','Man misst den Unterdruck in einer Keramikkerze'],'2 oder 3 Stäbe, das Signal wird am Ende reflektiert. Viel Wasser = hohe Dielektrizitätszahl = langsames Signal.','Wasser bremst die Welle: nass = langsam. (Wasser ≈ 80, trockener Boden ≈ 3 bis 5.)');
+mc(32,'Wo sind die Kapillarkräfte größer?','Im trockenen Boden',['Im feuchten Boden','Gleich groß, nur von der Bodenart abhängig','Im gesättigten Boden'],'Im trockenen Boden sitzt das Wasser nur noch in engen Zwickeln. Kleine Krümmungsradien bedeuten große Kapillarkräfte und Saugspannung.','Der letzte Tropfen im Schwamm ist am schwersten herauszudrücken.');
+mc(32,'Wie misst man den Wassergehalt im Boden?','Zum Beispiel mit TDR oder gravimetrisch (wiegen, trocknen, wiegen)',['Mit einem Lichtlot','Mit einem Doppelring-Infiltrometer','Mit einem Venturikanal'],'Die Musterlösung nennt TDR. Gravimetrisch ist der klassische Referenzweg.');
+tf(38,'Die Saugspannung ist im feuchten Boden größer als im trockenen.',false,'Im trockenen Boden ist sie größer: kleinere Krümmungsradien, Wasser fester an die Körner gebunden.','Trockener Schwamm saugt stärker.');
+pr(33,'Was bedeutet welcher Begriff?',[['Feldkapazität','Wassergehalt, den der Boden gegen die Schwerkraft halten kann (pF ≈ 1,8 bis 2,5)'],['Permanenter Welkepunkt','Darunter können Pflanzen kein Wasser mehr entziehen (pF ≈ 4,2)']],'Die Musterlösung schreibt „zwischen 1,8 und 2,5". Gemeint ist der pF-Wert, nicht der Wassergehalt.','Feldkapazität = nasser Schwamm, der aufgehört hat zu tropfen. Welkepunkt = so trocken, dass die Pflanze ihn nicht mehr auswringen kann.');
+mc(34,'Gilt Darcy auch im ungesättigten Boden?','Ja, aber mit der ungesättigten Durchlässigkeit k(θ), die vom Wassergehalt abhängt',['Nein, nie','Ja, mit demselben k wie gesättigt','Nur wenn der Boden gefroren ist'],'Je trockener, desto kleiner k(θ). Das Potential enthält dann auch die Saugspannung.');
+mc(37,'Was beschreibt die Saugspannungskurve (pF-Kurve)?','Den Zusammenhang zwischen Saugspannung Ψ und Wassergehalt θ für eine Bodenart',['Den Zusammenhang zwischen Wasserstand und Durchfluss','Die Infiltrationsrate über die Zeit','Die Durchlässigkeit über die Tiefe'],'pF = log10 der Saugspannung in cm Wassersäule. Achsen: y Saugspannung (pF), x Wassergehalt θ.');
+mc(37,'Welcher Boden hält bei gleicher Saugspannung am meisten Wasser?','Ton',['Sand','Kies','Alle gleich viel'],'Ton hat sehr feine Poren und hält viel Wasser fest. In der Skizze liegt seine Kurve ganz außen, Sand ganz innen.','Ton klebt, Sand rieselt.');
+mc(48,'Was sind Makroporen?','Große Sekundärhohlräume (1 bis 50 mm) für schnelles Sickern ohne Kapillareinfluss',['Die feinsten Poren im Ton','Hohlräume im Grundwasserleiter unter 1 µm','Luftblasen im Niederschlag'],'Arten: Schwundrisse (tonige Böden), Tiergänge (Würmer, Maulwürfe, Mäuse), Wurzelgänge.','Makro = groß. Regenwurmgang = Wasserrutsche in die Tiefe.');
+mc(48,'Wie hängen Sättigungswassergehalt und Hohlraumanteil zusammen?','Bei Sättigung sind alle Poren voll, also θ_s = n',['θ_s ist immer halb so groß wie n','θ_s = n²','Sie haben nichts miteinander zu tun'],'Allgemein θ = n · V_W/V_P. Sind alle Poren voll, ist V_W = V_P und θ = n.');
+mc(63,'Wie hängt die Durchlässigkeit k mit der Bodenfeuchte zusammen?','Je feuchter, desto größer k',['Je feuchter, desto kleiner k','Gar nicht','k ist nur bei Trockenheit messbar'],'Zwei Gründe: Im trockenen Boden ist der durchflossene Querschnitt kleiner, und das Wasser hängt fester an den Körnern. Bei Sättigung ist k_u = k.','Eine leere Wasserrutsche ist stumpf, eine nasse ist schnell.');
+tf(63,'Bei Sättigung ist die ungesättigte Durchlässigkeit k_u gleich der gesättigten k.',true,'In der Skizze steigt k_u steil an und erreicht bei θ = θ_s den Wert k.');
+
+// Kap. 4 Grundwasser
+mc(17,'Wo ist der Grundwasserspiegel definiert?','Wo der hydrostatische Druck gleich dem Atmosphärendruck ist (p = p₀)',['Wo der Boden zum ersten Mal feucht ist','Am oberen Rand des Kapillarsaums','Wo der Druck null bar absolut ist'],'Er ist die Grenzfläche des Grundwassers gegen die Atmosphäre.');
+pr(17,'Freies oder gespanntes Grundwasser?',[['Frei','Grundwasserspiegel = Grundwasseroberfläche'],['Gespannt','Grundwasserspiegel liegt über der Grundwasseroberfläche']],'Beim gespannten Grundwasser drückt eine dichte Deckschicht. In einem Rohr steigt das Wasser höher als die Oberkante des Leiters.','Gespannt wie eine Sprudelflasche: Deckel drauf, Druck drin.');
+pr(18,'Was ist was?',[['Peilrohr mit Packer','Dichtungsringe trennen die Stockwerke, Druck jeder Schicht einzeln messen'],['Lichtlot','Maßband mit Kontaktstift, Lampe leuchtet bei Wasserkontakt']],'Ohne Packer würde Wasser aus anderen Schichten nachrinnen.','Packer = packt dicht. Lichtlot = Licht an, wenn Wasser da.');
+mc(19,'Was bestimmt man mit einem Pumpversuch?','Die hydraulische Durchlässigkeit k',['Die Porosität n','Das Gefälle des Grundwassers','Den Niederschlag im Gebiet'],'Man pumpt aus dem Brunnen und misst die Absenkung s₁, s₂ in zwei Standrohren in r₁ und r₂.');
+mc(19,'Welche Formel gilt für den Pumpversuch (gespannt)?','k = Q/(2π·H·(s₁ − s₂)) · ln(r₂/r₁)',['k = Q·2π·H/(s₁ − s₂) · ln(r₁/r₂)','k = Q/(H·(s₁ + s₂))','k = 2π·H·Q·(r₂ − r₁)'],'Abgeleitet aus Darcy auf dem Zylindermantel 2πrH: dh/dr = Q/(2πkH) · 1/r, dann von r₁ bis r₂ integrieren.','Darcy rund um den Brunnen: Fläche = Zylindermantel 2π·r·H, daher das ln.');
+tf(19,'Voraussetzungen: stationär, radialsymmetrisch, gespanntes, homogenes, isotropes Grundwasser, vollkommener Brunnen.',true,'Genau diese Liste steht in der Lösung.');
+mc(44,'Wie misst man die Richtung des Grundwasserstroms?','Mit Markierungsstoffen (Tracern), die an anderen Stellen wiedergefunden werden',['Mit einem Ombrographen','Mit einem Venturikanal','Mit TDR-Sonden an der Oberfläche'],'Tracer: Farbstoffe wie Uranin, Salze, Driftstoffe, Isotope. Wo er ankommt, da fließt es hin.','Farbe ins Wasser, schauen wo sie rauskommt.');
+mc(49,'Wie hängen Abstandsgeschwindigkeit v_a und Filtergeschwindigkeit q zusammen?','v_a = q / n_eff',['v_a = q · n_eff','v_a = q − n_eff','v_a = n_eff / q'],'q tut so, als würde der ganze Querschnitt durchflossen. In Wahrheit nur die Poren. Darum ist v_a größer.','Eine Menschenmenge durch wenige Türen: In den Türen ist es schneller als der Durchschnitt.');
+tf(49,'Die Filtergeschwindigkeit ist größer als die Abstandsgeschwindigkeit.',false,'Umgekehrt. v_a = q/n_eff, und n_eff < 1, also v_a > q.');
+mc(28,'Welche Geschwindigkeit nimmt man für die 60-Tage-Grenze?','Die Abstandsgeschwindigkeit, weil nur die Poren durchflossen werden',['Die Filtergeschwindigkeit, weil sie konservativ ist','Die Fließgeschwindigkeit im Fluss','Die Wellengeschwindigkeit'],'Theoretische Basis: Strömungsgleichung aus Darcy und Kontinuität. Für die echte Reisezeit eines Wasserteilchens zählt v_a.');
+
+// Kap. 5 Infiltration
+mc(62,'Wozu dient beim Doppelring-Infiltrometer der äußere Ring?','Er verringert Randeinflüsse, gemessen wird nur innen (eindimensionale Bewegung)',['Er misst die Verdunstung','Er hält Tiere fern','Er misst die horizontale Durchlässigkeit'],'Ohne Außenring würde Wasser seitlich wegsickern. Geeignet für oberflächennahe grob- und gemischtkörnige Böden. Versuch mit fallender oder konstanter Druckhöhe.','Der Außenring ist der Bodyguard: Er hält den Rand fern, damit innen sauber gemessen wird.');
+
+// Kap. 6 Abflussbildung
+pr(41,'Die zwei Teilaufgaben bei Niederschlag → Abflussganglinie:',[['Abflussbildung','Wie viel? Effektivniederschlag aus dem Niederschlag'],['Abflusskonzentration','Wann und wie schnell? Direktabflussganglinie aus dem Effektivniederschlag']],'Beispiele Bildung: SCS-CN, Abflussbeiwert. Konzentration: Einheitsganglinie, Flutplan, kinematische Welle.','Bildung = Menge. Konzentration = Timing.');
+mc(40,'Was berechnet das SCS-CN-Verfahren?','Den Effektivniederschlag h_eff (und daraus den Abflussbeiwert)',['Die Direktabflussganglinie','Das HQ100 aus Jahresmaxima','Die Wellengeschwindigkeit'],'Eingang: Niederschlag h_N und Kurvennummer CN. Anwendung, wenn keine Abflussdaten vorliegen.');
+mc(40,'Wovon hängt die Kurvennummer CN ab?','Bodentyp, Bodennutzung und Vorfeuchte',['Nur von der Gebietsgröße','Vom Gefälle des Flusses','Von der Jährlichkeit'],'CN liegt zwischen 0 und 100. Hoch = viel Abfluss (versiegelt, nass), niedrig = viel Versickerung.','CN 100 = Parkplatz: alles rinnt ab.');
+mc(40,'Welche Annahme steckt im SCS-CN-Verfahren?','Tatsächliche Versickerung / mögliche Versickerung = tatsächlicher Abfluss / möglicher Abfluss',['Doppelter Niederschlag gibt doppelten Abfluss','Der Abfluss ist zeitinvariant','Versickerung und Abfluss sind immer gleich groß'],'Formel: V_k/S = h_eff/(h_N − V_a) mit h_N = h_eff + V_a + V_k. S = Speichervermögen, V_a = Anfangsverlust, V_k = kontinuierliche Verluste.');
+tf(64,'Ohne Abflussdaten kann man den Ereignisabflussbeiwert mit dem SCS-CN-Verfahren schätzen.',true,'a = h_eff/h_N, h_eff aus SCS-CN.');
+mc(52,'Wie hängt das Direktabflussvolumen V mit dem Ereignisniederschlag zusammen?','V = a · h_N · A_E',['V = h_N / A_E','V = a · Q · t','V = h_N · A_E · (1 − a)'],'Mit der Abflusshöhe: V = h_eff · A_E. Und a = h_eff/h_N.','a ist der Anteil, der wirklich abfließt.');
+tf(52,'Das Direktabflussvolumen ist der langsame, grundwasserbürtige Anteil des Abflusses.',false,'Das ist der Basisabfluss. Direktabfluss ist der rasche, meist oberflächennahe Anteil während des Ereignisses.');
+od(55,'Wie bestimmt man den Ereignisabflussbeiwert aus Abflussdaten?',['Basisabfluss von der Ganglinie abtrennen','Direktabfluss über die Ereignisdauer aufsummieren: V','Abflusshöhe h_eff = V / A_E','Abflussbeiwert a = h_eff / h_N'],'Skizze: Niederschlagsbalken oben, darunter die Ganglinie mit schraffiertem Direktabfluss.');
+pr(45,'Welcher Abflussmechanismus passt?',[['Horton-Oberflächenfließen','Regen größer als Infiltrationskapazität, rascher S-förmiger Anstieg'],['Sättigungsflächenabfluss','Boden bis oben gesättigt, sehr steiler Sprung fast auf Regenniveau'],['Zwischenabfluss (Interflow)','Fließt auf einer stauenden Schicht, langsamer, kleiner Anstieg'],['Grundwasserabfluss','Tief im Boden, im Ereignis kaum Reaktion (q ≈ 0)']],'Makroporenabfluss fehlt hier: Er reagiert bei feuchtem Boden schnell und fließt durch Wurzelgänge.','Horton = hart: Regen prallt ab wie auf Asphalt.');
+mc(45,'Wann springt der Makroporenabfluss schneller an?','Bei feuchtem Boden',['Bei trockenem Boden','Nur bei Schnee','Nie, er reagiert immer gleich'],'In der Skizze steigt die Kurve „feucht" früher an als „trocken".');
+mc(46,'Wie funktioniert ein Venturikanal?','Eine Einengung beschleunigt das Wasser, der Wasserstand sinkt, daraus folgt eine eindeutige W-Q-Beziehung',['Ein Rad dreht sich mit der Strömung','Ein Tracer wird verdünnt','Eine Waage wiegt das Wasser'],'Bernoulli: Mehr Geschwindigkeit = weniger Druckhöhe. Die Absenkung wird gemessen.','Daumen auf den Gartenschlauch: enger = schneller.');
+mc(53,'Wo verwendet man das Verdünnungsverfahren?','In kleinen Gebirgsbächen mit unregelmäßigem Profil',['In großen Tieflandflüssen','Im Grundwasser zur Richtungsbestimmung','Nur bei Hochwasser in der Donau'],'Gebirgsbäche sind klein (wenig Tracer nötig) und turbulent (gute Durchmischung). Ein sauberes Pegelprofil braucht man nicht.');
+mc(53,'Welche Voraussetzung muss beim Verdünnungsverfahren erfüllt sein?','Vollständige Durchmischung: genug Abstand zwischen Zugabe und Messung',['Ein exakt vermessenes Rechteckprofil','Stehendes Wasser','Ein Abfluss über 100 m³/s'],'Zum Beispiel 30 m. Sonst misst man nur eine Fahne des Tracers.','Sirup ins Wasser: erst umrühren, dann kosten.');
+mc(23,'Wer erhebt in Österreich hydrologische Daten, und wo bekommt man sie?','Die Hydrographischen Dienste der Länder; online über eHYD und im Hydrographischen Jahrbuch',['Nur die Universitäten, auf Anfrage per Brief','Die Gemeinden, im Gemeindeamt','Private Firmen, kostenpflichtig'],'Rund 1000 Pegel. Daten auf eHYD auch als Excel.','eHYD: e wie elektronisch, HYD wie Hydrographie.');
+mc(24,'Was ist ein Pegelschlüssel?','Die Wasserstands-Durchfluss-Beziehung an einem Pegel',['Der Schlüssel zum Pegelhäuschen','Die Beziehung zwischen Niederschlag und Abfluss','Die Formel für die Jährlichkeit'],'Er dient dazu, aus dem leicht messbaren Wasserstand W den Durchfluss Q zu berechnen.');
+od(24,'Bring die Schritte zum Pegelschlüssel in Reihenfolge.',['Wasserstand kontinuierlich messen (W-Ganglinie)','Geschwindigkeit bzw. Durchfluss sporadisch messen','W-Q-Beziehung (Pegelschlüssel) aufstellen','Aus dem Wasserstand die Durchflussganglinie rechnen'],'Unsicherheiten: Messfehler und die Interpolation bzw. Extrapolation der Kurve (Over- und Underfitting).');
+mc(57,'Was ist eine Dauerlinie statistisch?','Die Summenhäufigkeit der Abflüsse (Überschreitungsdauer)',['Eine Dichtefunktion der Jahresmaxima','Eine Ganglinie über ein Jahr','Die Regenspendenlinie'],'x-Achse: Tage oder Prozent. y-Achse: Q. Die Werte sind der Größe nach sortiert.');
+mc(57,'Wie ist das Q95 definiert?','Der Abfluss, der an 95 % der Tage überschritten wird',['Der Abfluss, der an 95 % der Tage unterschritten wird','Das 95-jährliche Hochwasser','95 % des mittleren Abflusses'],'Q95 ist also ein niedriger Abfluss, ein Niederwasser-Kennwert.','Fast immer ist mehr Wasser da als Q95. Also ist Q95 klein.');
+mc(57,'Wie sieht die Dauerlinie eines alpinen Flusses im Vergleich zum Tieflandfluss aus?','Steiler: hohe Spitzen und sehr kleine Niederwässer (Winter)',['Flacher: fast gleichmäßiger Abfluss','Genau gleich, nur höher','Steigend statt fallend'],'Im Tiefland gleicht Grundwasser aus, die Kurve ist flacher.');
+
+// Kap. 7 Abflusskonzentration
+mc(4,'Wofür dient das Flutplanverfahren?','Den Scheitelabfluss Q_S aus dem Niederschlag zu berechnen, vor allem in städtischen Gebieten',['Jährlichkeiten aus Jahresmaxima zu bestimmen','Den Pegelschlüssel aufzustellen','Die Grundwasserrichtung zu bestimmen'],'Ein Konzeptmodell für die Abflusskonzentration. Es kombiniert Abflussbildung, Konzentration und Jährlichkeit.');
+mc(4,'Mit welcher Gleichung rechnet das Flutplanverfahren den Scheitel?','Q_S = a_S · i_N · A_E',['Q_S = 2 · V / t','Q_S = HQ_T / MHQ','Q_S = k · A · ΔΦ/Δs'],'a_S Scheitelabflussbeiwert, i_N Intensität, A_E Fläche.');
+mc(5,'Welche Annahmen stecken in der Einheitsganglinie?','Linearität und Zeitinvarianz',['Homogenität und Isotropie','Kontinuität und Impulserhaltung','Stationarität und Normalverteilung'],'Linear: doppelter Effektivniederschlag = doppelter Direktabfluss. Zeitinvariant: gleiche Antwort egal wann. Daraus folgt: Überlagerung (Superposition) ist erlaubt.','Die UH ist ein Stempel: Form bleibt gleich (zeitinvariant), nur fester oder schwächer gedrückt (linear).');
+tf(5,'Zeitinvarianz bedeutet: Gleicher Regen gibt im Sommer einen anderen Direktabfluss als im Winter.',false,'Genau das Gegenteil: Gleicher Effektivniederschlag gibt gleichen Direktabfluss, unabhängig vom Zeitpunkt.');
+mc(42,'Was ist Input und Output der Einheitsganglinie?','Input: Effektivniederschlag i_eff. Output: Direktabflussganglinie',['Input: Niederschlag. Output: Effektivniederschlag','Input: Wasserstand. Output: Durchfluss','Input: Jahresmaxima. Output: HQ100'],'Definition: Direktabflussganglinie aus 1 Einheit Effektivniederschlag mit konstanter Intensität während der Bezugsdauer Δt, gleichmäßig verteilt.');
+mc(43,'UH und Niederschlag sind da. Was braucht man zusätzlich für die gesamte Abflussganglinie?','Abflussbeiwert, Bezugsdauer und den Basisabfluss',['Nur den Pegelschlüssel','Die Kurvennummer und das HQ100','Nichts, das reicht schon'],'Für die Direktabflussganglinie: Abflussbeiwert (für i_eff) und Bezugsdauer. Für die gesamte Ganglinie kommt der Basisabfluss dazu.','Direkt + Basis = Gesamt.');
+
+// Kap. 8 Gerinne/Wellenablauf
+mc(20,'Was reduziert den Scheitel einer Hochwasserwelle am stärksten?','Retention, z. B. Ausuferung ins Vorland',['Ein glatteres Flussbett','Ein höherer Damm','Ein steileres Gefälle'],'Das Vorland speichert Wasser zwischen und gibt es später ab. Der Scheitel wird flacher.','Retention = zurückhalten, wie ein Schwamm neben dem Fluss.');
+mc(20,'Hysterese: Bei gleichem Durchfluss ist die Wassertiefe beim Wellenanstieg …','kleiner als beim Rückgang, weil das Wasserspiegelgefälle größer ist und das Wasser schneller fließt',['größer als beim Rückgang','genau gleich','immer null'],'Darum tritt Q_max vor h_max auf. Die W-Q-Kurve bildet eine Schleife.','Beim Anstieg rennt die Welle bergab: schnell, braucht weniger Tiefe für dasselbe Q.');
+pr(21,'Welche Gruppe von Wellenablaufmodellen?',[['Hydrodynamisch (hydraulisch)','Saint-Venant-Gleichungen, oft numerisch gelöst'],['Hydrologisch','Speicherkonzepte, z. B. Linearspeicher-Kaskade']],'Hydrodynamische Modelle braucht man für unstationäre Strömung, wenn sich v und h mit der Zeit ändern.');
+mc(21,'Was passiert mit der Fließgeschwindigkeit bei größerem Strickler-Beiwert k_St?','Sie nimmt zu, weil größeres k_St eine glattere Sohle bedeutet',['Sie nimmt ab, weil die Sohle rauer wird','Sie bleibt gleich','Sie wird negativ'],'Achtung Verwechslungsgefahr: Beim Manning-Beiwert n ist es umgekehrt (n = 1/k_St).','Strickler groß = glatte Rutsche.');
+mc(22,'Wie bestimmt man die Parameter hydrologischer Wellenablaufverfahren?','Aus beobachteter Zufluss- und Abflussganglinie eines Ereignisses: Momentenmethode, graphisch oder Optimierung',['Aus der Kurvennummer CN','Nur aus der Gerinnegeometrie','Aus dem Pegelschlüssel allein'],'Man variiert die Parameter, bis die simulierte Abflussganglinie zur beobachteten passt.');
+mc(58,'Was ist die große Problemstellung beim Wellenablauf?','Die W-Q-Beziehung ist während der Welle nicht eindeutig (Hysterese-Schleife)',['Dass Wasser bergauf fließt','Dass Pegel nur täglich messen','Dass der Niederschlag unbekannt ist'],'Beim Anstieg ist das Wasserspiegelgefälle größer, also mehr Durchfluss bei gleicher Tiefe. Das Durchflussmaximum kommt vor dem Wasserstandsmaximum.');
+mc(59,'Wie groß ist das notwendige Retentionsvolumen eines Polders?','So groß wie das auffüllbare Vorlandvolumen, das gebraucht wird',['So groß wie das gesamte Jahresabflussvolumen','Immer 1 Million m³','So groß wie das Flussbett'],'Der Polder ersetzt den Retentionsraum, den man dem Fluss genommen hat.');
+mc(59,'Warum erhöht ein Hochwasserschutzdamm die Wellengeschwindigkeit?','Weniger Retention, mehr Wasser im Hauptgerinne, größere Tiefe, schnellere Welle',['Weil der Damm das Gefälle verringert','Weil der Damm die Rauheit erhöht','Er erhöht sie nicht'],'Nach Saint-Venant läuft die Welle bei größerer Tiefe schneller.','Damm = Fluss in den Schlauch gesperrt: schneller, höher, gefährlicher für die Unterlieger.');
+mc(60,'Was sind die Eingangsgrößen eines hydrodynamischen Modells?','Geometrie (Querprofile, Sohlgefälle), Rauheit k_St, Randbedingungen (Zufluss oben, Wasserstand oder Schlüsselkurve unten), Anfangsbedingungen',['Die Kontinuitäts- und die Bewegungsgleichung','Niederschlag und Kurvennummer CN','Jahresmaxima und Verteilungsfunktion'],'Achtung: Die Musterlösung nennt Kontinuitäts- und Bewegungsgleichung als Eingangsgrößen. Das sind aber die Modellgleichungen (Saint-Venant), keine Eingangsdaten.','Ein Kochrezept: Die Gleichungen sind die Anleitung, die Eingangsgrößen sind die Zutaten.');
+mc(60,'Was ist das Energieliniengefälle I_e?','Der Energieverlust pro Fließlänge durch Reibung an der Sohle',['Das Gefälle der Flusssohle','Die Neigung des Wasserspiegels','Die Energie des Niederschlags'],'Mechanische Energie wird durch Reibung in Wärme umgewandelt (Dissipation).');
+mc(60,'Wann nimmt man analytische, wann numerische Lösungen der Saint-Venant-Gleichungen?','Analytisch nur für vereinfachte Geometrien, numerisch für alle',['Analytisch für alle, numerisch nur für Kanäle','Immer analytisch','Numerisch nur ohne Computer'],'Echte Flüsse haben unregelmäßige Profile, dafür braucht man numerische Verfahren.');
+
+// Kap. 9 Statistik
+od(7,'Bring die fünf Schritte der Hochwasserstatistik in Reihenfolge.',['Datenkollektiv zusammenstellen (Jahreshöchstwerte)','Empirische Jährlichkeit ermitteln','Verteilungsfunktion wählen und anpassen','HQ_T bzw. Jährlichkeit ablesen','Ergebnisse beurteilen'],'Ziel: das T-jährliche Hochwasser HQ_T.','Daten, Jährlichkeit, Verteilung, Ablesen, Beurteilen: „Der Jäger verfolgt alle Bären".');
+mc(7,'Wozu passt man eine Verteilungsfunktion an?','Um von der Stichprobe auf die Grundgesamtheit zu schließen',['Um Ausreißer zu löschen','Um die Messdauer zu verkürzen','Um den Pegelschlüssel zu bestimmen'],'Meist 2 bis 5 Parameter. Zu viele: Overfitting. Zu wenige: Underfitting.');
+mc(7,'Was prüft man beim Beurteilen der Ergebnisse?','Fehlerquellen wie Ausreißer, kurze Reihen, Datenausfall, Instationarität, Messunsicherheit, historische Hochwässer',['Nur ob die Zahl rund ist','Nur die Farbe der Kurve','Ob der Pegel noch steht']);
+mc(8,'Worauf beziehen sich Häufigkeitsverteilung und Dichtefunktion?','Häufigkeitsverteilung auf die Stichprobe, Dichtefunktion auf die Grundgesamtheit',['Häufigkeitsverteilung auf die Grundgesamtheit, Dichtefunktion auf die Stichprobe','Beide auf die Stichprobe','Beide auf die Grundgesamtheit'],'Häufigkeit = gezählt (Balken). Dichte = Modell (glatte Kurve).','Häufigkeit = was ich gezählt habe. Dichte = was die Theorie sagt.');
+mc(8,'Mit welcher Formel bestimmt man die empirische Jährlichkeit?','T_s = (N + 1) / m',['T_s = N / (m + 1)','T_s = m / (N + 1)','T_s = (N − 1) / m'],'Werte absteigend sortieren. m = 1 ist der größte Wert, m = N der kleinste.','Der Größte (m = 1) bekommt die größte Jährlichkeit N + 1.');
+mc(9,'Wie verringert man die Unsicherheit bei großen Jährlichkeiten?','Lange Reihen und Informationserweiterung: regional, historisch, Niederschlag-Abfluss-Modelle',['Mehr Parameter in die Verteilung nehmen','Nur die letzten 10 Jahre verwenden','Den größten Wert weglassen'],'Bei kurzen Reihen ist auch die Wahl der Schiefe wichtig.');
+mc(29,'Welche Variable liegt bei Dichte- und Verteilungsfunktion auf der x-Achse?','Die Zufallsvariable, hier der Hochwasserdurchfluss HQ',['Die Wahrscheinlichkeit','Die Zeit in Jahren','Die Jährlichkeit'],'y-Achse: bei der Dichte f(x), bei der Verteilungsfunktion F(x) von 0 bis 1.');
+mc(29,'Was gibt die Verteilungsfunktion F(x) an?','Die Unterschreitungswahrscheinlichkeit',['Die Überschreitungswahrscheinlichkeit','Die Jährlichkeit','Die Häufigkeit in der Stichprobe'],'F(x) = Integral der Dichte. Überschreitung = 1 − F(x). Jährlichkeit T = 1/(1 − F(x)).','F wie „Fällt drunter".');
+tf(39,'Die Fläche unter der Dichtefunktion ist 1.',true,'f(x) ist normiert. Die Fläche über einem Intervall ist die Wahrscheinlichkeit dafür.');
+pr(39,'Welche Definition passt?',[['Grundgesamtheit','Alle möglichen Fälle, Vergangenheit und Zukunft'],['Stichprobe','Teilmenge, die wir gemessen haben'],['Dichtefunktion','Fläche darunter = Wahrscheinlichkeit eines Intervalls']],'','Grundgesamtheit = der ganze Topf Suppe, Stichprobe = ein Löffel.');
+pr(39,'Welche Definition passt? (Teil 2)',[['Häufigkeitsverteilung','Verteilung der Werte in der Stichprobe (Balken)'],['Summenhäufigkeit','Aufsummierte relative Häufigkeiten (Treppe bis 1)'],['Verteilungsfunktion','Integral der Dichte, Unterschreitungswahrscheinlichkeit (glatte Kurve bis 1)']],'Treppe = Stichprobe. Glatte Kurve = Grundgesamtheit.');
+mc(31,'Was sind historische Hochwässer?','Hochwässer vor dem kontinuierlichen Messbeginn, belegt durch Marken an Gebäuden oder Archive',['Die größten Hochwässer seit Messbeginn','Hochwässer, die nur simuliert wurden','Hochwässer älter als 10 Jahre in der Messreihe'],'Vorteil: Die Reihe wird länger. Nachteil: Man muss abschätzen, ob die Daten verlässlich sind.');
+tf(31,'Historische Hochwässer helfen, kurze Messreihen zu erweitern.',true,'Beispiel Donau bei Wien: 1501 und 1787 liegen weit über den Messwerten.');
+
+// Kap. 10 Regional
+mc(14,'Wofür nimmt man die Index-Flood-Methode?','HQ_T für Gebiete ohne Abflussmessung aus einer regionalen, normierten Kurve',['Die größten beobachteten Spenden einhüllen','Den Pegelschlüssel extrapolieren','Die Einheitsganglinie bestimmen'],'Homogene Region finden, Kurven der Pegel durch MHQ teilen, mittlere regionale Kurve bilden, mit dem MHQ des Gebiets zurückrechnen.');
+mc(14,'Womit wird bei der Index-Flood-Methode normiert?','Mit dem mittleren jährlichen Hochwasser MHQ',['Mit dem mittleren Abfluss MQ','Mit dem HQ100','Mit dem Niederwasser NQ'],'HQ_T* = HQ_T / MHQ.','Index = MHQ. Erst alle gleich groß machen, dann wieder aufblasen.');
+pr(56,'Welches regionale Verfahren ist welches?',[['Hochwasserlängenschnitt','HQ_T entlang des Flusses, Sprung bei Zubringern; mittlere und große Gebiete'],['Hüllkurve','Linie über den größten beobachteten Spenden, ohne Jährlichkeit'],['Hochwasserspendendiagramm','HQ_T/A_E über der Fläche; kleine und mittlere Gebiete']],'Spenden macht man, damit unterschiedlich große Gebiete vergleichbar sind.','Hüllkurve = Decke über allen Punkten.');
+mc(56,'Warum nehmen Hochwasserspenden meist mit der Fläche ab?','Kleine Gebiete werden häufiger vollständig überregnet und sind öfter abflussbereit',['Große Gebiete haben mehr Niederschlag','Kleine Gebiete haben keine Pegel','Weil die Spende mit der Fläche multipliziert wird']);
+
+// Rechenaufgaben: orig = Werte aus dem Katalog, rnd() = neue Zahlen, mk(p) = Angabe + Schritte
+const R=(a,b,s)=>{const n=Math.round((b-a)/s);return +(a+s*Math.floor(Math.random()*(n+1))).toFixed(6)};
+const CALC=[
+{n:6,title:'Einheitsganglinie falten',
+ orig:{i:[0.4,0.5],u:[4.5,11,8.5,3]},
+ rnd:()=>({i:[R(.2,.9,.1),R(.2,.9,.1)],u:[R(2,6,.5),R(8,14,.5),R(5,10,.5),R(1,4,.5)]}),
+ mk:p=>{const[i1,i2]=p.i,u=p.u,Q=[i1*u[0],i1*u[1]+i2*u[0],i1*u[2]+i2*u[1],i1*u[3]+i2*u[2],i2*u[3]];
+  return{ctx:`Effektivniederschlag i₁ = ${f(i1)}, i₂ = ${f(i2)} mm/h. UH: u₁ = ${f(u[0])}, u₂ = ${f(u[1])}, u₃ = ${f(u[2])}, u₄ = ${f(u[3])} m³/s·h/mm.`,
+  steps:[
+   {q:'Q₁ = i₁·u₁',a:Q[0],u:'m³/s',h:`Nur der erste Regenblock wirkt: ${f(i1)} · ${f(u[0])}`},
+   {q:'Q₂ = i₁·u₂ + i₂·u₁',a:Q[1],u:'m³/s',h:`Jetzt überlagern sich beide Blöcke: ${f(i1)}·${f(u[1])} + ${f(i2)}·${f(u[0])}`},
+   {q:'Q₃ = i₁·u₃ + i₂·u₂',a:Q[2],u:'m³/s',h:`${f(i1)}·${f(u[2])} + ${f(i2)}·${f(u[1])}`},
+   {q:'Q₄ = i₁·u₄ + i₂·u₃',a:Q[3],u:'m³/s',h:`${f(i1)}·${f(u[3])} + ${f(i2)}·${f(u[2])}`},
+   {q:'Q₅ = i₂·u₄',a:Q[4],u:'m³/s',h:`Nur noch der zweite Block: ${f(i2)}·${f(u[3])}`},
+   {q:'Abflussscheitel Q_max',a:Math.max(...Q),u:'m³/s',h:'Der größte der fünf Werte.'}],
+  x:'Tabelle wie in der Lösung: jede Regenzeile um einen Schritt nach rechts verschoben, dann spaltenweise addieren (Superposition).',
+  e:'Faltung = Dominosteine: Jeder Regenblock löst eine eigene kleine UH aus, eine Stunde versetzt. Am Ende stapelt man sie.'}}},
+{n:13,title:'HQ40 aus empirischen Jährlichkeiten',fixed:1,
+ orig:{},rnd:()=>({}),
+ mk:()=>({ctx:'20 Jahreshöchstwerte (1997 bis 2016) am Pegel Wienerbruck, größter Wert 116,5 m³/s, zweitgrößter 61,9 m³/s, kleinster 8,1 m³/s.',
+  steps:[
+   {q:'Wie viele Werte hat die Stichprobe? N =',a:20,u:'',h:'Ein Wert pro Jahr von 1997 bis 2016.'},
+   {q:'T_s des größten Werts (m = 1)',a:21,u:'Jahre',h:'T_s = (N + 1)/m = 21/1'},
+   {q:'T_s des zweitgrößten Werts (m = 2)',a:10.5,u:'Jahre',h:'21/2'},
+   {q:'T_s des kleinsten Werts (m = 20)',a:1.05,u:'Jahre',tol:.02,h:'21/20'},
+   {q:'HQ40 grafisch (Kurve bis T = 40 verlängert)',a:170,u:'m³/s',tol:30,h:'Punkte (T_s, HQ) auftragen, Kurve visuell durchlegen und bis T = 40 verlängern. Die Lösung liest etwa 170 m³/s ab, alles zwischen 140 und 200 gilt.'}],
+  x:'Werte absteigend sortieren, Rang m vergeben, T_s = (N + 1)/m, auftragen, Kurve anpassen, bei T = 40 ablesen.',
+  e:'Der Größte bekommt Rang 1 und die größte Jährlichkeit.'})},
+{n:26,title:'Grundwasserdurchfluss nach Darcy',
+ orig:{kf:5e-2,I:.22,H:10,b:2.5},
+ rnd:()=>({kf:[1,2,5][R(0,2,1)]*[1e-3,1e-2][R(0,1,1)],I:R(.1,2,.05),H:R(5,30,1),b:R(.5,5,.5)}),
+ mk:p=>{const q=p.kf*p.I*1e-3,Q=q*p.H*p.b*1000;return{ctx:`Grundwasserleiter: Gefälle ${f(p.I)} ‰, k_f = ${sci(p.kf)} m/s, Mächtigkeit H = ${f(p.H)} m, Breite b = ${f(p.b)} km.`,
+  steps:[
+   {q:'Filtergeschwindigkeit q = k_f · I (Betrag)',a:q,u:'m/s',h:`Promille! ${f(p.I)} ‰ = ${f(p.I)}·10⁻³. Also q = ${sci(p.kf)} · ${f(p.I)}·10⁻³`},
+   {q:'Durchfluss Q = q · H · b',a:Q,u:'m³/s',h:`b in Meter: ${f(p.b*1000)} m. Q = ${sci(q)} · ${f(p.H)} · ${f(p.b*1000)}`}],
+  x:'Darcy: q = −k_f · grad Φ. Das Minus zeigt nur die Richtung. Fläche A = H · b.',
+  e:'Prozent % = /100, Promille ‰ = /1000. Die Musterlösung schreibt 0,22 %, rechnet aber richtig mit 10⁻³.'}}},
+{n:27,title:'60-Tage-Grenze am Brunnen',
+ orig:{kf:5e-2,I:.22,n:.3},
+ rnd:()=>({kf:[1,2,5][R(0,2,1)]*[1e-3,1e-2][R(0,1,1)],I:R(.1,2,.05),n:R(.1,.35,.05)}),
+ mk:p=>{const q=p.kf*p.I*1e-3,t=60*86400,va=q/p.n;return{ctx:`Gefälle ${f(p.I)} ‰, k_f = ${sci(p.kf)} m/s, effektive Porosität ${f(p.n*100)} %. Fließzeit 60 Tage.`,
+  steps:[
+   {q:'Filtergeschwindigkeit q = k_f · I',a:q,u:'m/s',h:`${sci(p.kf)} · ${f(p.I)}·10⁻³`},
+   {q:'60 Tage in Sekunden',a:t,u:'s',h:'60 · 24 · 3600'},
+   {q:'Abstandsgeschwindigkeit v_a = q / n_eff',a:va,u:'m/s',h:`${sci(q)} / ${f(p.n)}`},
+   {q:'Grenze s = v_a · t',a:va*t,u:'m',h:`${sci(va)} · ${f(t)}`}],
+  x:'Für die Reisezeit zählt die Abstandsgeschwindigkeit: Das Wasser fließt nur durch die Poren und ist darum schneller als q.',
+  e:'Wenige Türen, gleiche Menschenmenge: in den Türen geht es schneller.'}}},
+{n:30,title:'Hydrologisches Risiko',
+ orig:{T:5,m:4},
+ rnd:()=>({T:[2,5,10,20,25,50,100][R(0,6,1)],m:R(2,10,1)}),
+ mk:p=>{const P=1/p.T,qn=(1-P)**p.m;return{ctx:`Auslegung auf ein ${p.T}-jährliches Hochwasser, Bauzeit ${p.m} Jahre. Wie wahrscheinlich ist mindestens eine Flutung?`,
+  steps:[
+   {q:'Wahrscheinlichkeit pro Jahr p = 1/T',a:P,u:'',h:`1/${p.T}`},
+   {q:`Kein Hochwasser in ${p.m} Jahren: (1 − p)^${p.m}`,a:qn,u:'',tol:.005,h:`${f(1-P)}^${p.m}`},
+   {q:'Risiko R = 1 − (1 − p)^m in Prozent',a:100*(1-qn),u:'%',tol:.5,h:`1 − ${f(qn,4)}, dann mal 100`}],
+  x:'„Mindestens einmal" ist das Gegenteil von „kein einziges Mal". Darum über die Gegenwahrscheinlichkeit rechnen.',
+  e:'Ein 5-jährliches Hochwasser ist kein Termin alle 5 Jahre, sondern ein Würfel mit 1/5 Chance jedes Jahr.'}}},
+{n:36,title:'Scheitel einer Dreiecksganglinie',
+ orig:{A:120,h:110,a:.4,t:36},
+ rnd:()=>({A:R(20,500,10),h:R(30,150,5),a:R(.2,.7,.05),t:R(12,72,6)}),
+ mk:p=>{const he=p.a*p.h,V=he/1000*p.A*1e6,Qm=2*V/(p.t*3600);return{ctx:`A_E = ${f(p.A)} km², h_N = ${f(p.h)} mm, Abflussbeiwert a = ${f(p.a)}, Dauer ${f(p.t)} h, Ganglinie dreiecksförmig.`,
+  steps:[
+   {q:'Abflusshöhe h_eff = a · h_N',a:he,u:'mm',h:`${f(p.a)} · ${f(p.h)}`},
+   {q:'Direktabflussvolumen V = h_eff · A_E',a:V,u:'m³',h:`Einheiten! ${f(he)} mm = ${f(he/1000,4)} m, ${f(p.A)} km² = ${f(p.A)}·10⁶ m²`},
+   {q:'Scheitel Q_max = 2 · V / t',a:Qm,u:'m³/s',h:`Dreieck: V = Q_max · t/2. t in Sekunden: ${f(p.t)} · 3600 = ${f(p.t*3600)} s`}],
+  x:'Die Fläche unter der Ganglinie ist das Volumen. Beim Dreieck: Grundlinie mal Höhe durch 2.',
+  e:'Dreieck = halbes Rechteck. Darum der Faktor 2.'}}},
+{n:54,title:'Abflussspende',
+ orig:{Q:2000,A:100000},
+ rnd:()=>{const Q=R(5,3000,5),q=R(5,40,1);return{Q,A:Math.round(Q*1000/q/10)*10}},
+ mk:p=>{const q=p.Q/p.A;return{ctx:`Mittlerer Durchfluss ${f(p.Q)} m³/s, Einzugsgebiet ${f(p.A)} km².`,
+  steps:[
+   {q:'Abflussspende q = Q / A_E',a:q,u:'m³/(s·km²)',h:`${f(p.Q)} / ${f(p.A)}`},
+   {q:'Dasselbe in Liter pro Sekunde und km²',a:q*1000,u:'l/(s·km²)',h:'1 m³ = 1000 l'}],
+  x:'Die Spende macht große und kleine Gebiete vergleichbar. Die Donau bei Wien liefert rund 20 l/(s·km²).',
+  e:'Spende = wie viel jeder Quadratkilometer „spendet".'}}}
+];
+
+for(const c of CALC)IT.push({t:'calc',n:c.n,id:'calc'+c.n,c});
+for(const it of IT)it.k=QN[it.n].k;
+
+const KEY='ih-deichwache-v1';
+let S={xp:0,box:{},day:0,streakDays:0,best:0,rounds:0};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let sel=new Set(Object.keys(CH).map(Number));
+const lvlOf=xp=>{let L=1,need=100;while(xp>=need){xp-=need;L++;need=100+L*50}return{L,cur:xp,need}};
+const TITLES=['Pegel-Lehrling','Regentropfen-Zähler','Ombrograph','Grundwasser-Taucher','Wellenreiter','Statistik-Fischer','Deichgraf','Hochwasser-Profi','Hydrologie-Ass'];
+const title=L=>TITLES[Math.min(L-1,TITLES.length-1)];
+const st=id=>S.box[id]||{b:0,d:0,w:0,s:0};
+const sits=it=>st(it.id).b>=3;
+const INT=[0,1,2,4,7,14];
+function grade(it,ok){const o=st(it.id);o.s++;if(ok){o.b=Math.min(o.b+1,5);o.w=0}else{o.b=0;o.w=1}o.d=dayNum()+INT[o.b];S.box[it.id]=o}
+const wrongs=()=>IT.filter(it=>st(it.id).w);
+
+// ---- Szene ----
+function scene(rows,lvl,play){
+ const crest=130-rows*11,step=(124-crest)/3,wy=lvl>=3?crest-7:124-lvl*step;
+ let bags='';for(let r=0;r<rows;r++){const y=130-(r+1)*11,off=r%2?11:0;for(let c=0;c<(r%2?2:3);c++)bags+=`<rect x="${196+off+c*22}" y="${y}" width="21" height="11" rx="5" fill="var(--sand)" stroke="var(--sandd)" stroke-width="1.2"/>`}
+ const rain=play?Array.from({length:14},(_,i)=>`<line x1="${20+i*13}" y1="${30+(i%3)*5}" x2="${16+i*13}" y2="${42+(i%3)*5}" stroke="#bfe3f7" stroke-width="2" stroke-linecap="round" opacity=".8"/>`).join(''):'';
+ return `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a4a70"/><stop offset="1" stop-color="#2a7fb0"/></linearGradient><linearGradient id="wt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fa7e0"/><stop offset="1" stop-color="#0a5c8a"/></linearGradient></defs>
+ <rect width="400" height="150" fill="url(#sky)"/>
+ ${play?`<g opacity=".95"><ellipse cx="70" cy="26" rx="44" ry="14" fill="#d7e6ef"/><ellipse cx="105" cy="22" rx="34" ry="13" fill="#e9f2f7"/><ellipse cx="135" cy="28" rx="30" ry="11" fill="#d7e6ef"/></g>${rain}`:`<circle cx="62" cy="34" r="16" fill="#ffd36b"/><circle cx="62" cy="34" r="24" fill="#ffd36b" opacity=".18"/>`}
+ <path d="M250 130 Q300 112 400 116 V150 H250Z" fill="#4c8a3a"/><path d="M250 130 Q300 116 400 120" stroke="#6fb14f" stroke-width="3" fill="none"/>
+ <g transform="translate(316 86)"><rect x="0" y="12" width="44" height="30" fill="#f4efe6"/><path d="M-5 14 L22 -6 L49 14Z" fill="#c2412b"/><rect x="8" y="20" width="10" height="9" fill="${play?'#ffd36b':'#7fb6d6'}"/><rect x="26" y="24" width="10" height="18" fill="#7a4b2a"/><rect x="0" y="40" width="44" height="2" fill="#0003"/></g>
+ <g class="flood" opacity="${lvl>=3?1:0}"><path d="M250 130 Q300 116 400 120 V150 H250Z" fill="url(#wt)" opacity=".85"/></g>
+ <g class="w" style="transform:translateY(${wy}px)"><rect x="-20" y="0" width="${lvl>=3?440:218}" height="160" fill="url(#wt)" opacity=".92"/><path class="wave" d="M-20 2 q10 -5 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" stroke="#bfe6fb" stroke-width="2.5" fill="none"/></g>
+ <path d="M0 150 V136 Q100 142 196 130 H262 V150Z" fill="#6b4f2f"/>
+ ${bags}`;
+}
+function setScene(rows,lvl,play){$('scene').innerHTML=scene(rows,lvl,play)}
+function moveWater(rows,lvl){const crest=130-rows*11,step=(124-crest)/3,wy=lvl>=3?crest-7:124-lvl*step;const w=$('scene').querySelector('.w');if(w){w.style.transform=`translateY(${wy}px)`;w.firstElementChild.setAttribute('width',lvl>=3?440:218)}const fl=$('scene').querySelector('.flood');if(fl)fl.setAttribute('opacity',lvl>=3?1:0)}
+
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),1600)}
+function hud(html){$('hud').innerHTML=html}
+
+// ---- Lösungsblatt ----
+function sheet(n){const q=QN[n];const imgs=q.img.map(([s,w,h])=>`<div class="img"><img src="${esc(s)}" width="${w}" height="${h}" style="--w:${w}" alt="Originallösung Frage ${n}" loading="lazy"></div>`).join('');
+ $('sheetIn').innerHTML=`<div class="bar"><b style="color:var(--river)">Frage ${n} · ${q.p} Punkte · Kap. ${q.k} ${esc(CH[q.k])}</b><button class="btn" id="shx">Schließen</button></div>
+ <p class="q" style="font-size:20px">${esc(q.q)}</p>${q.ctx?`<p class="ctx">${esc(q.ctx)}</p>`:''}${FIX[n]?`<p class="fix">${esc(FIX[n])}</p>`:''}${imgs}<p class="note">Breite Lösungen seitlich wischen.</p>`;
+ $('sheet').classList.remove('hidden');$('shx').onclick=()=>$('sheet').classList.add('hidden');}
+$('sheet').onclick=e=>{if(e.target.id==='sheet')$('sheet').classList.add('hidden')};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('sheet').classList.add('hidden')});
+
+// ---- Startseite ----
+function home(){document.body.classList.remove('playing');
+ const {L,cur,need}=lvlOf(S.xp);const rows=Math.min(3+L,8);
+ setScene(rows,0,false);$('dots').innerHTML='';$('ttl').textContent='Deichwache';$('sub').textContent='Altfragen Schriftlich 2023 als Spiel';
+ hud(`<span class="pill">Level ${L}</span>${S.streakDays>1?`<span class="pill hot">${S.streakDays} Tage in Folge</span>`:''}`);
+ const nS=IT.filter(sits).length,nW=wrongs().length,due=IT.filter(it=>{const o=S.box[it.id];return o&&o.d<=dayNum()&&o.b<5}).length;
+ const chap=Object.keys(CH).map(k=>{const its=IT.filter(i=>i.k==k),m=its.filter(sits).length;return`<button class="chap" data-k="${k}" aria-pressed="${sel.has(+k)}"><b>${k}</b> ${esc(CH[k])}<br><small>${m} von ${its.length} sitzen</small><div class="m"><i style="width:${its.length?100*m/its.length:0}%"></i></div></button>`}).join('');
+ $('app').innerHTML=`
+ <div class="card"><div class="bar"><b>${esc(title(L))}</b><span style="color:var(--mute);font-size:15px">${cur} / ${need} XP bis Level ${L+1}</span></div>
+ <div class="xp"><i style="width:${100*cur/need}%"></i></div><p class="note" style="margin-top:6px">Dein Deich wächst mit jedem Level um einen Sandsack.</p></div>
+ <div class="sec"><div class="stats" style="margin-top:16px"><div class="stat"><b>${nS}</b><span>von ${IT.length} sitzen</span></div><div class="stat"><b>${nW}</b><span>im Fehlerstapel</span></div><div class="stat"><b>${S.best}</b><span>beste Serie</span></div></div></div>
+ <div class="sec"><h2>Spiele</h2><div class="gm">
+  <button class="g1" id="gFlood"><b>Hochwasser-Einsatz</b><span>Echtzeit: Wellen kommen, du stapelst Sandsäcke. Richtige Antworten bringen Nachschub.${S.bestWave?' Rekord: '+S.bestWave+' Wellen.':''}</span></button>
+  <button class="g2" id="gBars"><b>Ganglinien-Bau</b><span>Balken hochziehen, Dreieck aufziehen, Hochwasser plotten. Fragen 6, 13, 36.</span></button>
+  <button class="g4" id="gRun"><b>Deichlauf</b><span>Lauf-Spiel mit drei Spuren: Wisch zur richtigen Antwort, bevor du durchs Tor läufst.${S.runBest?' Rekord: '+S.runBest+' Punkte.':''}</span></button>
+  <button class="g3" id="gDia"><b>Diagramm-Werkstatt</b><span>Begriffe auf ${DIA.length} Skizzen ziehen: Hysterese, Dauerlinie, pF-Kurve und mehr.</span></button>
+ </div></div>
+ <div class="sec"><h2>Training</h2><div class="modes">
+  <button class="btn main" id="mMix"><span>Karten-Runde</span><small>10 Karten${due?' · '+due+' fällig':''}</small></button>
+  <button class="btn sand" id="mErr" ${nW?'':'disabled'}><span>Fehler wiederholen</span><small>${nW} Karten</small></button>
+  <button class="btn" id="mCalc"><span>Rechen-Training</span><small>${CALC.length} Aufgaben, neue Zahlen</small></button>
+  <button class="btn" id="mExam"><span>Klausur-Simulation</span><small>Originalfragen mit Punkten</small></button>
+ </div></div>
+ <div class="sec"><h2>Kapitel für die Runde</h2><div class="chaps">${chap}</div>
+ <p class="note">Tippe Kapitel an, um nur diese zu üben. Alles leer heißt alle. Fortschritt bleibt nur in diesem Browser gespeichert.</p></div>
+ <div class="card" style="margin-top:18px"><b>So geht's</b><p style="margin:6px 0 0;font-size:16px">Alle Spiele nutzen dieselben Fragen. Was du falsch machst, landet im Fehlerstapel und kommt wieder, bis es sitzt. XP aus allen Spielen lassen deinen Deich wachsen.</p>
+ <button class="link" id="reset">Fortschritt zurücksetzen</button></div>`;
+ $('gFlood').onclick=floodStart;$('gRun').onclick=runSetup;$('gBars').onclick=barsStart;$('gDia').onclick=diaStart;$('mMix').onclick=()=>start('mix');$('mErr').onclick=()=>start('err');$('mCalc').onclick=()=>start('calc');$('mExam').onclick=examSetup;
+ for(const b of document.querySelectorAll('.chap'))b.onclick=()=>{const k=+b.dataset.k;const all=sel.size===10;if(all)sel=new Set([k]);else if(sel.has(k)){sel.delete(k);if(!sel.size)sel=new Set(Object.keys(CH).map(Number))}else sel.add(k);home()};
+ $('reset').onclick=e=>{const b=e.target;if(b.dataset.c){S={xp:0,box:{},day:0,streakDays:0,best:0,rounds:0};save();home()}else{b.dataset.c=1;b.textContent='Wirklich alles löschen? Nochmal tippen.'}};
+ scrollTo(0,0);
+}
+
+// ---- Runde ----
+let G=null;
+function pick(mode){
+ const dn=dayNum();let pool=IT.filter(it=>sel.has(it.k));
+ if(mode==='err')return shuf(wrongs()).slice(0,10);
+ if(mode==='calc')return shuf(IT.filter(it=>it.t==='calc')).sort((a,b)=>st(a.id).b-st(b.id).b).slice(0,5);
+ const w=shuf(pool.filter(it=>st(it.id).w)),due=shuf(pool.filter(it=>{const o=S.box[it.id];return o&&!o.w&&o.d<=dn&&o.b<5})),nw=shuf(pool.filter(it=>!S.box[it.id])),rest=shuf(pool.filter(it=>S.box[it.id]&&!st(it.id).w)).sort((a,b)=>st(a.id).d-st(b.id).d);
+ const out=[];let calc=0;
+ for(const it of[...w.slice(0,4),...due,...nw,...rest]){if(out.includes(it))continue;if(it.t==='calc'){if(calc>=1)continue;calc++}out.push(it);if(out.length>=10)break}
+ return shuf(out);
+}
+function start(mode){G={mode,deck:pick(mode),i:0,lvl:0,streak:0,xp:0,res:[]};if(!G.deck.length){toast('Keine Karten in dieser Auswahl');return}
+ $('ttl').textContent=mode==='calc'?'Rechen-Training':mode==='err'?'Fehlerstapel':'Deichwache';$('sub').textContent='Halte das Wasser vom Haus fern';
+ setScene(4,0,true);card()}
+function dots(){$('dots').innerHTML=G.deck.map((_,j)=>`<i class="${j<G.res.length?(G.res[j].ok?'ok':'bad'):j===G.i?'now':''}"></i>`).join('')}
+function hudG(){hud(`<span class="pill">${G.xp} XP</span>${G.streak>=2?`<span class="pill hot">Serie ${G.streak}${G.streak>=3?' · ×'+mult():''}</span>`:''}<button class="pill" style="border:0;color:#fff;font:inherit;font-weight:700;cursor:pointer" id="quit">Beenden</button>`);$('quit').onclick=()=>finish(true)}
+const mult=()=>G.streak>=6?3:G.streak>=3?2:1;
+function card(){
+ if(G.i>=G.deck.length||G.lvl>=3)return finish();
+ dots();hudG();const it=G.deck[G.i],q=QN[it.n];
+ const head=`<div class="meta"><span>Karte ${G.i+1} von ${G.deck.length}</span><span><b>Kap. ${it.k}</b> ${esc(CH[it.k])} · Frage ${it.n}</span></div>`;
+ const R={mc:rMC,tf:rTF,pr:rPR,od:rOD,calc:rCalc}[it.t];
+ $('app').innerHTML=`<div class="card">${head}<div id="body"></div><div id="fb"></div></div>`;R(it,$('body'));scrollTo(0,0);
+}
+function answer(it,ok,extra){
+ grade(it,ok);G.res.push({it,ok});
+ if(ok){G.streak++;const gain=(it.t==='calc'?20:10)*mult();G.xp+=gain;S.xp+=gain;if(G.streak>S.best)S.best=G.streak;
+  if(G.streak%3===0&&G.lvl>0){G.lvl--;toast('Pumpe läuft: Wasser sinkt')}else if(G.streak%3===0)toast(G.streak+' richtig in Folge');}
+ else{G.streak=0;G.lvl++;try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}if(G.lvl>=3)toast('Land unter!')}
+ moveWater(4,G.lvl);save();dots();hudG();
+ const r=it.t==='calc'?'':it.t==='mc'?`<p><b>Richtig ist:</b> ${esc(it.r)}</p>`:it.t==='tf'?`<p><b>Die Aussage ${it.v?'stimmt':'stimmt nicht'}.</b></p>`:'';
+ $('fb').innerHTML=`<div class="fb ${ok?'ok':'bad'}"><h3>${ok?'Richtig! +'+((it.t==='calc'?20:10)*mult())+' XP':'Nicht ganz'}</h3>${ok?'':r}${extra||''}${it.x?`<p>${esc(it.x)}</p>`:''}${it.e?`<div class="ese"><b>Eselsbrücke</b>${esc(it.e)}</div>`:''}
+ <button class="link" id="sol">Originallösung Frage ${it.n} ansehen</button>
+ <div class="acts"><button class="btn main" id="nx">${G.lvl>=3?'Auswertung':G.i+1<G.deck.length?'Weiter':'Auswertung'}</button></div></div>`;
+ $('sol').onclick=()=>sheet(it.n);$('nx').onclick=()=>{G.i++;card()};$('nx').focus({preventScroll:true});
+ $('fb').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'nearest'});
+}
+function rMC(it,el){const o=shuf([it.r,...it.w]);el.innerHTML=`<p class="q">${esc(it.q)}</p><div class="opts">${o.map((t,j)=>`<button class="opt" data-j="${j}">${esc(t)}</button>`).join('')}</div>`;
+ for(const b of el.querySelectorAll('.opt'))b.onclick=()=>{const t=o[+b.dataset.j],ok=t===it.r;for(const x of el.querySelectorAll('.opt')){x.disabled=true;if(o[+x.dataset.j]===it.r)x.classList.add('ok')}if(!ok)b.classList.add('bad');answer(it,ok)}}
+function rTF(it,el){el.innerHTML=`<p class="meta" style="margin-top:8px">Stimmt das?</p><p class="q">${esc(it.q)}</p><div class="two"><button class="opt" data-v="1" style="text-align:center;font-weight:700">Stimmt</button><button class="opt" data-v="0" style="text-align:center;font-weight:700">Stimmt nicht</button></div>`;
+ for(const b of el.querySelectorAll('.opt'))b.onclick=()=>{const v=b.dataset.v==='1',ok=v===it.v;for(const x of el.querySelectorAll('.opt')){x.disabled=true;if((x.dataset.v==='1')===it.v)x.classList.add('ok')}if(!ok)b.classList.add('bad');answer(it,ok)}}
+function rPR(it,el){const L=shuf(it.p.map((p,i)=>i)),Rr=shuf(it.p.map((p,i)=>i));let cur=null,miss=0,done=0;
+ el.innerHTML=`<p class="q">${esc(it.q)}</p><p class="note" style="margin:-8px 0 12px">Erst links tippen, dann die passende Erklärung rechts.</p><div class="cols"><div class="opts">${L.map(i=>`<button class="opt" data-l="${i}" style="font-weight:700">${esc(it.p[i][0])}</button>`).join('')}</div><div class="opts">${Rr.map(i=>`<button class="opt" data-r="${i}">${esc(it.p[i][1])}</button>`).join('')}</div></div>`;
+ const ls=[...el.querySelectorAll('[data-l]')],rs=[...el.querySelectorAll('[data-r]')];
+ for(const b of ls)b.onclick=()=>{ls.forEach(x=>x.classList.remove('sel'));cur=+b.dataset.l;b.classList.add('sel')};
+ for(const b of rs)b.onclick=()=>{if(cur==null){toast('Zuerst links einen Begriff wählen');return}const r=+b.dataset.r,lb=ls.find(x=>+x.dataset.l===cur);
+  if(r===cur){lb.classList.remove('sel');lb.classList.add('ok');b.classList.add('ok');lb.disabled=b.disabled=true;cur=null;done++;if(done===it.p.length){answer(it,miss===0,miss?`<p>${miss} Fehlgriff${miss>1?'e':''}. Die Karte kommt wieder.</p>`:'')}}
+  else{miss++;b.classList.add('bad');setTimeout(()=>b.classList.remove('bad'),500);try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}}}
+function rOD(it,el){const o=shuf(it.s.map((s,i)=>i));let nx=0,miss=0;
+ el.innerHTML=`<p class="q">${esc(it.q)}</p><p class="note" style="margin:-8px 0 12px">Tippe die Schritte der Reihe nach an.</p><ol class="seq" id="seq"></ol><div class="opts">${o.map(i=>`<button class="opt" data-i="${i}">${esc(it.s[i])}</button>`).join('')}</div>`;
+ for(const b of el.querySelectorAll('.opt'))b.onclick=()=>{const i=+b.dataset.i;if(i===nx){b.classList.add('hidden');const li=document.createElement('li');li.textContent=it.s[i];$('seq').append(li);nx++;if(nx===it.s.length)answer(it,miss===0,miss?`<p>${miss} Fehlgriff${miss>1?'e':''}. Die Karte kommt wieder.</p>`:'')}
+  else{miss++;b.classList.add('bad');setTimeout(()=>b.classList.remove('bad'),500)}}}
+function num(s){s=String(s).trim().replace(/\s/g,'').replace(/[·*x×]10\^?([−-]?\d+)/i,'e$1').replace(/^10\^?([−-]?\d+)$/,'1e$1').replace('−','-');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return s===''?NaN:Number(s)}
+function near(v,a,tol){if(!isFinite(v))return false;if(tol!=null)return Math.abs(v-a)<=tol;return Math.abs(v-a)<=Math.max(Math.abs(a)*.02,1e-12)||Math.abs(Math.abs(v)-Math.abs(a))<=Math.abs(a)*.02}
+function rCalc(it,el){const c=it.c,fresh=!c.fixed&&st(it.id).b>=1,p=fresh?c.rnd():c.orig,P=c.mk(p);let k=0,tries=0,revealed=0;
+ el.innerHTML=`<p class="q">${esc(c.title)}${fresh?' <span class="pill hot" style="font-size:13px;vertical-align:middle">neue Zahlen</span>':''}</p><p class="ctx">${esc(P.ctx)}</p><div id="steps"></div><p class="note">Komma oder Punkt geht. Hochzahlen so: 1,1e-5 oder 1,1*10^-5.</p>`;
+ const draw=()=>{const s=P.steps[k];const d=document.createElement('div');d.className='step';d.innerHTML=`<label for="in${k}">${k+1}. ${esc(s.q)}</label><div class="inrow"><input id="in${k}" inputmode="decimal" autocomplete="off" enterkeyhint="done"><span class="u">${esc(s.u)}</span><button class="btn main" id="ck${k}">Prüfen</button></div><div id="o${k}"></div>`;$('steps').append(d);const inp=$('in'+k);inp.focus({preventScroll:true});
+  const chk=()=>{const v=num(inp.value),ok=near(v,s.a,s.tol),o=$('o'+k);if(ok){d.classList.add('ok');d.classList.remove('bad');o.innerHTML=`<p class="res ok">Stimmt: ${esc(f(s.a)===f(v)?f(s.a):sci(s.a))} ${esc(s.u)}</p>`;fin()}
+   else if(tries===0){tries=1;d.classList.add('bad');o.innerHTML=`<p class="res bad">Noch nicht. Tipp:</p><p class="h">${esc(s.h)}</p>`;inp.select()}
+   else{revealed++;d.classList.add('bad');o.innerHTML=`<p class="res bad">Lösung: ${esc(Math.abs(s.a)<.01||Math.abs(s.a)>=1e5?sci(s.a):f(s.a))} ${esc(s.u)}</p><p class="h">${esc(s.h)}</p>`;fin()}};
+  const fin=()=>{inp.disabled=true;$('ck'+k).remove();tries=0;k++;if(k<P.steps.length)draw();else answer({...it,x:P.x,e:P.e,id:it.id,t:'calc',n:it.n,k:it.k},revealed===0,revealed?`<p>${revealed} Schritt${revealed>1?'e':''} aufgedeckt. Die Aufgabe kommt mit anderen Zahlen wieder.</p>`:'')};
+  $('ck'+k).onclick=chk;inp.onkeydown=e=>{if(e.key==='Enter')chk()}};
+ draw()}
+function finish(quit){
+ const ok=G.res.filter(r=>r.ok).length,n=G.res.length,flood=G.lvl>=3;
+ const d=dayNum();if(n){if(S.day===d-1)S.streakDays=(S.streakDays||0)+1;else if(S.day!==d)S.streakDays=1;S.day=d;S.rounds++}save();
+ setScene(4,G.lvl,!(!flood&&!quit));dots();hud(`<span class="pill">+${G.xp} XP</span>`);
+ const bad=G.res.filter(r=>!r.ok);
+ $('ttl').textContent=flood?'Land unter!':quit?'Runde beendet':'Deich gehalten!';$('sub').textContent=flood?'Das Wasser kam über den Deich. Die Fehler kommen wieder.':'Gut gemacht. Das Haus bleibt trocken.';
+ $('app').innerHTML=`<div class="card" style="text-align:center"><div class="big">${ok} / ${n}</div><p style="margin:6px 0 0">richtig · <b>+${G.xp} XP</b> · Level ${lvlOf(S.xp).L}</p></div>
+ ${bad.length?`<div class="card"><b>Das übst du noch</b><ul class="wl">${bad.map(r=>`<li><span>${esc(r.it.t==='calc'?r.it.c.title:r.it.q)}</span><button class="link" data-n="${r.it.n}">Lösung ${r.it.n}</button></li>`).join('')}</ul></div>`:''}
+ <div class="acts" style="margin-top:16px"><button class="btn main" id="again">Nächste Runde</button>${wrongs().length?`<button class="btn sand" id="err">Fehler (${wrongs().length})</button>`:''}<button class="btn" id="hm">Start</button></div>`;
+ for(const b of document.querySelectorAll('[data-n]'))b.onclick=()=>sheet(+b.dataset.n);
+ $('again').onclick=()=>start(G.mode==='err'?'mix':G.mode);if($('err'))$('err').onclick=()=>start('err');$('hm').onclick=home;scrollTo(0,0);
+}
+
+// ---- Klausur-Simulation ----
+function examSetup(){setScene(4,0,false);$('dots').innerHTML='';$('ttl').textContent='Klausur-Simulation';$('sub').textContent='Originalfragen wie in der Prüfung';hud('');
+ $('app').innerHTML=`<div class="card"><p class="q" style="margin-top:0">Wie lang soll die Probeklausur sein?</p><p>Du bekommst zufällige Originalfragen. Beantworte sie im Kopf oder auf Papier, dann deck die Lösung auf und bewerte dich ehrlich. „Nicht gewusst" schickt die passenden Karten in den Fehlerstapel.</p>
+ <div class="modes"><button class="btn main" data-p="30"><span>Kurz</span><small>ca. 30 Punkte</small></button><button class="btn" data-p="50"><span>Mittel</span><small>ca. 50 Punkte</small></button><button class="btn" data-p="100"><span>Ganze Klausur</span><small>ca. 100 Punkte</small></button></div>
+ <div class="acts"><button class="btn" id="hm">Zurück</button></div></div>`;
+ for(const b of document.querySelectorAll('[data-p]'))b.onclick=()=>exam(+b.dataset.p);$('hm').onclick=home;}
+function exam(target){const qs=[];let sum=0;for(const q of shuf(Object.values(QN).filter(q=>q.n!==55))){if(sum>=target)break;qs.push(q);sum+=q.p}
+ const E={qs,i:0,got:0,tot:sum,res:[]};
+ const show=()=>{if(E.i>=qs.length)return endE();const q=qs[E.i];$('dots').innerHTML=qs.map((_,j)=>`<i class="${j<E.i?(E.res[j]===1?'ok':E.res[j]===0?'bad':''):j===E.i?'now':''}"></i>`).join('');hud(`<span class="pill">${E.got} / ${E.tot} P</span>`);
+  $('app').innerHTML=`<div class="card"><div class="meta"><span>Frage ${E.i+1} von ${qs.length}</span><span><b>${q.p} Punkte</b> · Kap. ${q.k} · Nr. ${q.n}</span></div><p class="q">${esc(q.q)}</p>${q.ctx?`<p class="ctx">${esc(q.ctx)}</p>`:''}
+  <div id="ex"><p class="note">Überleg dir die Antwort. Stichworte, Formel, Skizze.</p><button class="btn main wide" id="rv">Lösung aufdecken</button></div></div>`;
+  $('rv').onclick=()=>{$('ex').innerHTML=`${FIX[q.n]?`<p class="fix">${esc(FIX[q.n])}</p>`:''}${q.img.map(([s,w,h])=>`<div class="img"><img src="${esc(s)}" width="${w}" height="${h}" style="--w:${w}" alt="Originallösung Frage ${q.n}"></div>`).join('')}
+   <p style="font-weight:700;margin:14px 0 8px">Wie gut wusstest du es?</p><div class="modes"><button class="btn main" data-s="1"><span>Alles gewusst</span><small>${q.p} P</small></button><button class="btn sand" data-s=".5"><span>Teilweise</span><small>${q.p/2} P</small></button><button class="btn" data-s="0"><span>Nicht gewusst</span><small>0 P</small></button></div>`;
+   for(const b of document.querySelectorAll('[data-s]'))b.onclick=()=>{const s=+b.dataset.s;E.got+=q.p*s;E.res.push(s);if(s<1)for(const it of IT.filter(i=>i.n===q.n||(q.n===55&&i.n===52))){const o=st(it.id);o.w=1;o.b=0;o.d=dayNum();S.box[it.id]=o}if(s===1)S.xp+=q.p;save();E.i++;show()}};scrollTo(0,0)};
+ const endE=()=>{const pc=Math.round(100*E.got/E.tot);setScene(4,pc>=50?0:3,false);hud('');$('ttl').textContent=pc>=50?'Probeklausur geschafft':'Noch Luft nach oben';$('sub').textContent='Selbstbewertung, keine echte Note';
+  $('app').innerHTML=`<div class="card" style="text-align:center"><div class="big">${f(E.got,1)} / ${E.tot}</div><p style="margin:6px 0 0">Punkte · ${pc} %</p></div><div class="card"><ul class="wl" style="margin:0">${qs.map((q,j)=>`<li><span>Nr. ${q.n} · ${esc(q.q.slice(0,70))}${q.q.length>70?' …':''}</span><b style="color:${E.res[j]===1?'var(--ok)':E.res[j]===0?'var(--red)':'var(--sandd)'}">${f(q.p*E.res[j],1)}/${q.p}</b></li>`).join('')}</ul></div>
+  <div class="acts" style="margin-top:16px">${wrongs().length?`<button class="btn sand" id="err">Fehler üben (${wrongs().length})</button>`:''}<button class="btn" id="hm">Start</button></div>`;
+  if($('err'))$('err').onclick=()=>start('err');$('hm').onclick=home;scrollTo(0,0)};
+ show()}
+
+// ================= Spiele =================
+const NS='http://www.w3.org/2000/svg';
+const svgPt=(svg,e)=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
+function gameShell(title){document.body.classList.add('playing');$('dots').innerHTML='';$('ttl').textContent=title;$('sub').textContent='';}
+function leaveGame(){document.body.classList.remove('playing','runner');if(F&&F.raf)cancelAnimationFrame(F.raf);F=null;if(typeof RN!=='undefined'&&RN){cancelAnimationFrame(RN.raf);RN.ro&&RN.ro.disconnect();RN=null;document.onkeydown=null}home()}
+
+// ---------- 1. Hochwasser-Einsatz ----------
+let F=null;
+const yOf=v=>190-v*10,COLX=i=>22+i*74;
+function floodStart(){
+ let pool=IT.filter(it=>(it.t==='mc'||it.t==='tf')&&sel.has(it.k));if(pool.length<8)pool=IT.filter(it=>it.t==='mc'||it.t==='tf');
+ const w=shuf(pool.filter(it=>st(it.id).w)),nw=shuf(pool.filter(it=>!S.box[it.id])),rest=shuf(pool.filter(it=>S.box[it.id]&&!st(it.id).w)).sort((a,b)=>st(a.id).b-st(b.id).b);
+ F={q:[...w,...nw,...rest],qi:0,wave:1,t:0,T:100,h:[4,4,4,4,4],stock:6,dmg:0,sg:[0,0,0,0,0],warn:[0,0,0,0,0],sgT:[0,0,0,0,0],next:6,pumps:1,pump:[0,0,0,0,0],arm:false,streak:0,xp:0,ok:0,n:0,paused:false,over:false,last:0,raf:0,wrongs:[]};
+ gameShell('Hochwasser-Einsatz');
+ $('app').innerHTML=`<div class="ghud"><span class="chip" id="gWave">Welle 1</span><button class="chip bag" id="gStock" aria-label="Sandsäcke, ziehen oder Deichstelle antippen"><i></i><b id="gStockN">6</b></button><button class="chip pump" id="gPump">Pumpe <b id="gPumpN">1</b></button><button class="chip" id="gPause">Pause</button></div>
+ <div class="field"><svg id="fld" viewBox="0 0 400 250" role="img" aria-label="Deich mit fünf Abschnitten, dahinter der Fluss, davor das Dorf"></svg><div class="ov hidden" id="gOv"></div></div>
+ <div class="dmg"><span>Dorf nass</span><div class="xp"><i id="gDmg" style="width:0%;background:var(--red)"></i></div><b id="gDmgN">0 %</b></div>
+ <div class="card qp" id="gQ"></div>`;
+ drawField();nextQ();hudF();
+ $('gPause').onclick=()=>pauseG(!F.paused);
+ $('gPump').onclick=()=>{if(!F.pumps){toast('Pumpe gibt es für 4 Richtige in Folge');return}F.arm=!F.arm;$('gPump').classList.toggle('on',F.arm);if(F.arm)toast('Tippe auf die Stelle, die die Pumpe entlasten soll')};
+ const src=$('gStock');src.onpointerdown=e=>{if(F.paused||!F.stock)return;e.preventDefault();const g=document.createElement('div');g.className='ghost';document.body.append(g);const mv=ev=>{g.style.left=ev.clientX+'px';g.style.top=ev.clientY+'px'};mv(e);
+  const up=ev=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);g.remove();const el=document.elementFromPoint(ev.clientX,ev.clientY),c=el&&el.closest&&el.closest('[data-col]');if(c)place(+c.dataset.col)};addEventListener('pointermove',mv);addEventListener('pointerup',up)};
+ document.onvisibilitychange=()=>{if(document.hidden&&F&&!F.over)pauseG(true)};
+ F.last=performance.now();F.raf=requestAnimationFrame(loop);F.paused=true;const ov=$('gOv');ov.classList.remove('hidden');ov.innerHTML=`<div><h3>Hochwasser kommt!</h3><p>Deichstelle antippen = Sandsack drauf. Rotes ! = Extra-Welle in 3 s. Richtige Antwort = 2 Säcke, 4 in Folge = Pumpe.</p><button class="btn sand" id="gGo0">Los geht's</button></div>`;$('gGo0').onclick=()=>{ov.classList.add('hidden');pauseG(false)};
+}
+function Wt(){const x=F.t/F.T,base=1.5,peak=2.5+F.wave*1.2;return base+peak*(x<.4?Math.sin(x/.4*Math.PI/2):Math.cos(Math.min(1,(x-.4)/.6)*Math.PI/2))}
+function drawField(){
+ const s=$('fld');let cols='';
+ for(let i=0;i<5;i++){const x=COLX(i);cols+=`<rect class="wb" id="wb${i}" x="${x-4}" y="100" width="76" height="90" fill="url(#gw)"/>`}
+ let curve='';for(let k=0;k<=40;k++){const t=F.t;F.t=k/40*F.T;curve+=`${8+k*2.4},${44-Wt()*1.6} `;F.t=t}
+ s.innerHTML=`<defs><linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fb0e6"/><stop offset="1" stop-color="#0a5c8a"/></linearGradient><linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a3d5e"/><stop offset="1" stop-color="#3b8cc0"/></linearGradient></defs>
+ <rect width="400" height="250" fill="url(#gs)"/>
+ <g id="cloud" opacity=".9"><ellipse cx="300" cy="22" rx="40" ry="12" fill="#d7e6ef"/><ellipse cx="335" cy="18" rx="30" ry="11" fill="#e9f2f7"/></g>
+ ${cols}<g id="bags"></g><g id="falls"></g><g id="warns"></g>
+ <rect x="0" y="190" width="400" height="60" fill="#4c8a3a"/><rect x="0" y="190" width="400" height="4" fill="#6fb14f"/>
+ ${[40,130,250,340].map((x,j)=>`<g transform="translate(${x} ${206+(j%2)*8})"><rect x="0" y="8" width="30" height="20" fill="#f4efe6"/><path d="M-4 10 L15 -4 L34 10Z" fill="#c2412b"/><rect x="5" y="13" width="7" height="6" fill="#ffd36b"/><rect x="18" y="16" width="7" height="12" fill="#7a4b2a"/></g>`).join('')}
+ <rect id="vf" x="0" y="250" width="400" height="0" fill="#2f8fd0" opacity=".75"/>
+ <g><rect x="4" y="4" width="112" height="46" rx="6" fill="rgb(0 0 0/.35)"/><text x="10" y="15" fill="#cfe6f4" font-size="9" font-family="Source Sans 3,sans-serif">Ganglinie dieser Welle</text><polyline points="${curve}" fill="none" stroke="#9fd6f5" stroke-width="1.5"/><circle id="cur" r="3" fill="#ffd36b"/></g>
+ ${[0,1,2,3,4].map(i=>`<rect data-col="${i}" x="${COLX(i)-4}" y="0" width="76" height="250" fill="transparent" style="cursor:pointer"/>`).join('')}`;
+ for(const r of s.querySelectorAll('[data-col]'))r.onclick=()=>place(+r.dataset.col);
+ drawBags();
+}
+function drawBags(){let b='';for(let i=0;i<5;i++){const x=COLX(i);for(let r=0;r<F.h[i];r++){const y=yOf(r+1),o=r%2?8:0;for(let c=0;c<(r%2?1:2);c++)b+=`<rect x="${x+o+c*34}" y="${y}" width="${r%2?52:33}" height="10" rx="4.5" fill="#d9a441" stroke="#a7792a" stroke-width="1"/>`}
+ b+=`<text x="${x+34}" y="${yOf(F.h[i])-4}" text-anchor="middle" fill="#fff" font-size="10" font-weight="700" font-family="Source Sans 3,sans-serif">${F.h[i]}</text>`}$('bags').innerHTML=b}
+function place(i){if(!F||F.paused||F.over)return;
+ if(F.arm){F.pumps--;F.arm=false;F.pump[i]=6;$('gPump').classList.remove('on');hudF();toast('Pumpe läuft an Stelle '+(i+1));return}
+ if(!F.stock){toast('Keine Sandsäcke. Beantworte eine Frage!');$('gQ').classList.add('pulse');setTimeout(()=>$('gQ')&&$('gQ').classList.remove('pulse'),600);return}
+ if(F.h[i]>=16){toast('Höher geht nicht');return}
+ F.stock--;F.h[i]++;drawBags();hudF()}
+function hudF(){$('gStockN').textContent=F.stock;$('gPumpN').textContent=F.pumps;$('gWave').textContent='Welle '+F.wave;$('gStock').classList.toggle('empty',!F.stock);
+ hud(`<span class="pill">${F.xp} XP</span>${F.streak>=2?`<span class="pill hot">Serie ${F.streak}</span>`:''}<button class="pill" style="border:0;color:#fff;font:inherit;font-weight:700;cursor:pointer" id="quit">Beenden</button>`);$('quit').onclick=()=>endFlood(true)}
+function pauseG(p){if(!F||F.over)return;F.paused=p;$('gPause').textContent=p?'Weiter':'Pause';$('fld').classList.toggle('paused',p);if(!p)F.last=performance.now()}
+function loop(now){if(!F)return;const dt=Math.min(.1,(now-F.last)/1000);F.last=now;
+ if(!F.paused&&!F.over){F.t+=dt;
+  F.next-=dt;if(F.next<=0){const i=Math.floor(Math.random()*5);if(!F.warn[i]&&!F.sgT[i]){F.warn[i]=3}F.next=Math.max(4,9-F.wave)+Math.random()*3}
+  for(let i=0;i<5;i++){if(F.warn[i]){F.warn[i]-=dt;if(F.warn[i]<=0){F.warn[i]=0;F.sgT[i]=5}}if(F.sgT[i]){F.sgT[i]=Math.max(0,F.sgT[i]-dt)}const tgt=F.sgT[i]?1+F.wave*.3:0;F.sg[i]+=(tgt-F.sg[i])*Math.min(1,dt*2.5);if(F.pump[i])F.pump[i]=Math.max(0,F.pump[i]-dt)}
+  const W=Wt();let over=0;
+  for(let i=0;i<5;i++){const w=W+F.sg[i]-(F.pump[i]?2.5:0);F.wl=F.wl||[];F.wl[i]=w;over+=Math.max(0,w-F.h[i])}
+  F.dmg=Math.min(100,F.dmg+over*dt*3);
+  if(F.dmg>=100){F.over=true;render();return endFlood(false)}
+  if(F.t>=F.T){render();return waveDone()}
+  render()}
+ F.raf=requestAnimationFrame(loop)}
+function render(){const W=Wt();let falls='',warns='';
+ for(let i=0;i<5;i++){const w=F.wl?F.wl[i]:W,r=$('wb'+i),y=yOf(Math.max(0,w));r.setAttribute('y',y);r.setAttribute('height',190-y);const x=COLX(i);
+  if(w>F.h[i]){const top=yOf(F.h[i]);falls+=`<rect x="${x+4}" y="${top-2}" width="60" height="${190-top+2}" fill="#4fb0e6" opacity=".8"/><line class="fall" x1="${x+18}" y1="${top}" x2="${x+18}" y2="190" stroke="#d8f0ff" stroke-width="2" stroke-dasharray="6 8"/><line class="fall" x1="${x+44}" y1="${top}" x2="${x+44}" y2="190" stroke="#d8f0ff" stroke-width="2" stroke-dasharray="4 9"/>`}
+  if(F.warn[i])warns+=`<g transform="translate(${x+34} 68)" class="blink"><path d="M0 -14 L14 10 H-14Z" fill="#ff6a4d" stroke="#fff" stroke-width="1.5"/><text y="7" text-anchor="middle" fill="#fff" font-size="15" font-weight="900" font-family="Archivo,sans-serif">!</text></g><text x="${x+34}" y="96" text-anchor="middle" fill="#fff" font-size="10" font-weight="700" font-family="Source Sans 3,sans-serif">Welle in ${Math.ceil(F.warn[i])} s</text>`;
+  if(F.pump[i])warns+=`<text x="${x+34}" y="${yOf(F.h[i])-16}" text-anchor="middle" fill="#ffd36b" font-size="10" font-weight="800" font-family="Source Sans 3,sans-serif">Pumpe ${Math.ceil(F.pump[i])} s</text>`}
+ $('falls').innerHTML=falls;$('warns').innerHTML=warns;
+ const vh=F.dmg/100*56;$('vf').setAttribute('y',250-vh);$('vf').setAttribute('height',vh);
+ $('gDmg').style.width=F.dmg+'%';$('gDmgN').textContent=Math.round(F.dmg)+' %';
+ const c=$('cur');c.setAttribute('cx',8+F.t/F.T*96);c.setAttribute('cy',44-W*1.6)}
+function nextQ(){const it=F.q[F.qi%F.q.length];F.qi++;const el=$('gQ');F.cur=it;
+ if(it.t==='mc'){const o=shuf([it.r,...it.w]);el.innerHTML=`<p class="qs">${esc(it.q)}</p><div class="opts">${o.map((t,j)=>`<button class="opt" data-j="${j}">${esc(t)}</button>`).join('')}</div>`;
+  for(const b of el.querySelectorAll('.opt'))b.onclick=()=>{const ok=o[+b.dataset.j]===it.r;for(const x of el.querySelectorAll('.opt')){x.disabled=true;if(o[+x.dataset.j]===it.r)x.classList.add('ok')}if(!ok)b.classList.add('bad');qDone(it,ok)}}
+ else{el.innerHTML=`<p class="qs"><span style="color:var(--mute);font-weight:600">Stimmt das?</span> ${esc(it.q)}</p><div class="two"><button class="opt" data-v="1">Stimmt</button><button class="opt" data-v="0">Stimmt nicht</button></div>`;
+  for(const b of el.querySelectorAll('.opt'))b.onclick=()=>{const ok=(b.dataset.v==='1')===it.v;for(const x of el.querySelectorAll('.opt')){x.disabled=true;if((x.dataset.v==='1')===it.v)x.classList.add('ok')}if(!ok)b.classList.add('bad');qDone(it,ok)}}}
+function qDone(it,ok){if(!F||F.over)return;grade(it,ok);F.n++;
+ if(ok){F.ok++;F.streak++;const g=F.streak>=3?3:2;F.stock+=g;F.xp+=10;S.xp+=10;if(F.streak>S.best)S.best=F.streak;if(F.streak%4===0&&F.pumps<2){F.pumps++;toast('Pumpe verdient!')}else toast('+'+g+' Sandsäcke');save();hudF();$('gStock').classList.add('pop');setTimeout(()=>$('gStock')&&$('gStock').classList.remove('pop'),400);setTimeout(()=>F&&!F.over&&nextQ(),550)}
+ else{F.streak=0;F.wrongs.push(it);save();hudF();pauseG(true);const el=$('gQ'),r=it.t==='mc'?`<p><b>Richtig ist:</b> ${esc(it.r)}</p>`:`<p><b>Die Aussage ${it.v?'stimmt':'stimmt nicht'}.</b></p>`;
+  el.insertAdjacentHTML('beforeend',`<div class="fb bad"><h3>Falsch, Spiel pausiert</h3>${r}${it.x?`<p>${esc(it.x)}</p>`:''}${it.e?`<div class="ese"><b>Eselsbrücke</b>${esc(it.e)}</div>`:''}<button class="link" id="gSol">Originallösung Frage ${it.n}</button><div class="acts"><button class="btn main" id="gGo">Weiter spielen</button></div></div>`);
+  $('gSol').onclick=()=>sheet(it.n);$('gGo').onclick=()=>{pauseG(false);nextQ()};$('gGo').scrollIntoView({block:'nearest'})}}
+function waveDone(){F.paused=true;const bonus=25*F.wave;F.xp+=bonus;S.xp+=bonus;save();hudF();
+ const ov=$('gOv');ov.classList.remove('hidden');ov.innerHTML=`<div><h3>Welle ${F.wave} gehalten!</h3><p>+${bonus} XP Bonus. Die nächste Welle wird höher, und die Säcke sacken etwas zusammen.</p><button class="btn sand" id="gNext">Welle ${F.wave+1} starten</button></div>`;
+ $('gNext').onclick=()=>{F.wave++;F.t=0;F.h=F.h.map(h=>Math.max(3,h-1));F.sg=[0,0,0,0,0];F.warn=[0,0,0,0,0];F.sgT=[0,0,0,0,0];F.dmg=Math.max(0,F.dmg-20);ov.classList.add('hidden');drawField();hudF();pauseG(false);F.raf=requestAnimationFrame(loop)}}
+function endFlood(quit){if(!F)return;F.over=true;cancelAnimationFrame(F.raf);const d=dayNum();if(F.n){if(S.day===d-1)S.streakDays=(S.streakDays||0)+1;else if(S.day!==d)S.streakDays=1;S.day=d}
+ S.bestWave=Math.max(S.bestWave||0,F.wave-(quit||F.dmg>=100?1:0));save();
+ $('gQ').innerHTML='';const ov=$('gOv');ov.classList.remove('hidden');const bad=[...new Set(F.wrongs)];
+ ov.innerHTML=`<div><h3>${quit?'Einsatz beendet':'Das Dorf ist überflutet'}</h3><p>${F.wave-1} Welle${F.wave-1===1?'':'n'} gehalten · ${F.ok} von ${F.n} richtig · +${F.xp} XP</p>${bad.length?`<p style="font-size:15px">${bad.length} Karte${bad.length>1?'n':''} im Fehlerstapel.</p>`:''}<div class="acts"><button class="btn sand" id="gAg">Nochmal</button><button class="btn" id="gHm">Start</button></div></div>`;
+ $('gAg').onclick=()=>{document.onvisibilitychange=null;floodStart()};$('gHm').onclick=()=>{document.onvisibilitychange=null;leaveGame()}}
+
+// ---------- 2. Diagramm-Werkstatt ----------
+const ax=(x0,y0,x1,y1)=>`<path d="M${x0} ${y1} V${y0} H${x1}" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar)"/><path d="M${x0} ${y1} l-4 7 M${x0} ${y1} l4 7" stroke="currentColor" stroke-width="1.6"/>`;
+const DIA=[
+{n:29,t:'Dichte- und Verteilungsfunktion',s:`${ax(30,190,170,30)}${ax(200,190,345,30)}<path d="M35 188 C70 186 75 60 100 60 C125 60 135 186 165 188" fill="none" stroke="#0a8fd6" stroke-width="2.5"/><path d="M205 188 C250 186 260 60 335 58" fill="none" stroke="#0a8fd6" stroke-width="2.5"/><path d="M200 58 H340" stroke="currentColor" stroke-dasharray="4 4" opacity=".5"/>`,
+ g:[[100,40,'Dichtefunktion f(x)'],[270,40,'Verteilungsfunktion F(x)'],[100,212,'Hochwasserdurchfluss HQ'],[186,58,'1'],[270,120,'Unterschreitungs­wahrscheinlichkeit']],d:['Jährlichkeit T','Überschreitungs­wahrscheinlichkeit'],x:'Auf der x-Achse liegt immer die Zufallsvariable HQ. F(x) läuft von 0 bis 1 und gibt die Unterschreitungswahrscheinlichkeit an.'},
+{n:57,t:'Dauerlinie',s:`${ax(40,190,330,30)}<path d="M42 40 C60 120 90 140 150 150 S280 170 320 182" fill="none" stroke="#d1381f" stroke-width="2.5"/><circle cx="300" cy="179" r="5" fill="#d1381f"/><circle cx="42" cy="40" r="5" fill="#d1381f"/>`,
+ g:[[14,110,'Abfluss Q'],[190,212,'Dauer in Tagen (0 bis 365)'],[300,155,'Q95'],[95,40,'größter Abfluss']],d:['Q5','Zeit t (Ganglinie)'],x:'Die Dauerlinie sortiert die Abflüsse der Größe nach. Q95 wird an 95 % der Tage überschritten, liegt also weit rechts unten.'},
+{n:57,t:'Alpin oder Tiefland?',s:`${ax(40,190,330,30)}<path d="M45 35 C70 130 110 150 180 160 S290 182 320 186" fill="none" stroke="#d1381f" stroke-width="2.5" stroke-dasharray="7 5"/><path d="M45 70 C70 130 120 140 200 145 S300 152 320 162" fill="none" stroke="#1b7a4b" stroke-width="2.5"/>`,
+ g:[[110,85,'alpiner Fluss'],[250,128,'Tieflandfluss'],[14,110,'Q / MQ'],[190,212,'Tage']],d:['Gletscherbach ohne Schnee'],x:'Alpin: steile Linie, hohe Spitzen und sehr wenig Wasser im Winter. Tiefland: flacher, weil Grundwasser ausgleicht.'},
+{n:20,t:'Hysterese-Schleife',s:`${ax(40,190,330,30)}<path d="M45 186 C120 150 220 120 290 80" fill="none" stroke="currentColor" stroke-dasharray="5 5" opacity=".6"/><path d="M45 186 C150 175 280 140 300 90 C302 70 270 60 250 60 C200 70 100 140 45 186" fill="none" stroke="#0a8fd6" stroke-width="2.5"/><circle cx="301" cy="85" r="5" fill="#0a8fd6"/><circle cx="252" cy="60" r="5" fill="#0a8fd6"/>`,
+ g:[[205,165,'Wellenanstieg'],[140,115,'Wellenrückgang'],[300,112,'Q_max'],[255,38,'h_max'],[14,110,'Wassertiefe h'],[190,212,'Durchfluss Q']],d:['stationärer Abfluss oben'],x:'Beim Anstieg ist das Wasserspiegelgefälle größer, also mehr Q bei gleicher Tiefe: der Anstieg ist der untere Ast. Q_max kommt vor h_max.'},
+{n:37,t:'Saugspannungskurve',s:`${ax(40,190,330,30)}<path d="M45 45 C150 50 200 90 205 185" fill="none" stroke="#d9a441" stroke-width="2.5"/><path d="M45 45 C190 50 250 80 260 185" fill="none" stroke="#e07a2b" stroke-width="2.5"/><path d="M45 45 C230 45 305 70 310 185" fill="none" stroke="#c2412b" stroke-width="2.5"/>`,
+ g:[[175,110,'Sand'],[235,95,'Schluff'],[295,60,'Ton'],[14,110,'Saugspannung pF'],[190,212,'Wassergehalt θ']],d:['Kies','Durchlässigkeit k'],x:'Ton hält bei gleicher Saugspannung am meisten Wasser, darum liegt seine Kurve ganz außen.'},
+{n:45,t:'Abflussmechanismen am Hang',s:`${[0,1,2].map(j=>{const x=12+j*118;return `${ax(x,170,x+100,70)}<path d="M${x} 88 H${x+98}" stroke="#0a5c8a" stroke-width="2"/>`+[`<path d="M${x} 168 C${x+30} 168 ${x+40} 100 ${x+60} 98 H${x+98}" fill="none" stroke="#d1381f" stroke-width="2.5"/>`,`<path d="M${x} 168 H${x+20} C${x+25} 168 ${x+26} 90 ${x+34} 90 H${x+98}" fill="none" stroke="#d1381f" stroke-width="2.5"/>`,`<path d="M${x} 168 H${x+60} C${x+80} 168 ${x+90} 163 ${x+98} 160" fill="none" stroke="#d1381f" stroke-width="2.5"/>`][j]}).join('')}`,
+ g:[[62,40,'Horton'],[180,40,'Sättigungsfläche'],[298,40,'Grundwasser'],[215,80,'Niederschlagsintensität i_N']],d:['Interflow'],x:'Horton-Oberflächenfließen: S-Kurve bis fast zum Regen. Sättigung: Sprung fast senkrecht. Grundwasser: q ≈ 0 während des Ereignisses.'},
+{n:56,t:'Regionale Methoden erkennen',s:`${[0,1,2].map(j=>{const x=12+j*118;return ax(x,170,x+100,70)+[`<path d="M${x+4} 160 H${x+25} V150 H${x+50} V130 H${x+75} V100 H${x+98}" fill="none" stroke="#d1381f" stroke-width="2.5"/><circle cx="${x+40}" cy="150" r="3.5" fill="#0a5c8a"/><circle cx="${x+88}" cy="100" r="3.5" fill="#0a5c8a"/>`,`<path d="M${x+6} 78 L${x+96} 150" stroke="#1b7a4b" stroke-width="2.5"/>${[[20,100],[35,106],[55,120],[70,135],[85,150]].map(([a,b])=>`<circle cx="${x+a}" cy="${b+12}" r="3" fill="#0a5c8a"/>`).join('')}`,`<path d="M${x+6} 90 L${x+96} 150" stroke="#1b7a4b" stroke-width="2.5"/>${[[18,82],[32,100],[50,108],[64,126],[82,134]].map(([a,b])=>`<circle cx="${x+a}" cy="${b}" r="3" fill="#0a5c8a"/>`).join('')}`][j]}).join('')}`,
+ g:[[62,40,'Längenschnitt'],[180,40,'Hüllkurve'],[298,40,'Spendendiagramm'],],d:['Index-Flood'],x:'Längenschnitt: Treppe entlang des Flusses, Sprung bei Zubringern. Hüllkurve: Decke über allen Punkten. Spendendiagramm: Ausgleichslinie durch die Pegel.'},
+{n:1,t:'Regenspendenlinien',s:`${ax(40,190,320,30)}${[0,1,2].map(j=>`<path d="M45 ${150-j*35} C120 ${125-j*35} 220 ${112-j*35} 310 ${105-j*35}" fill="none" stroke="#0a8fd6" stroke-width="2.3"/>`).join('')}`,
+ g:[[14,110,'Niederschlagshöhe h_N'],[180,212,'Jährlichkeit T'],[262,40,'längste Dauerstufe t_D'],[262,110,'kürzeste Dauerstufe t_D']],d:['Zeit t in Stunden'],x:'x-Achse: Jährlichkeit. Kurvenparameter: Dauer t_D. Längerer Regen bringt mehr Höhe h_N, darum liegt die längste Dauer oben.'}
+];
+function diaStart(){gameShell('Diagramm-Werkstatt');hud(`<button class="pill" style="border:0;color:#fff;font:inherit;font-weight:700;cursor:pointer" id="quit">Beenden</button>`);$('quit').onclick=leaveGame;
+ const order=shuf(DIA.map((_,i)=>i)).sort((a,b)=>(S.dia&&S.dia[DIA[a].t]||0)-(S.dia&&S.dia[DIA[b].t]||0));let k=0,score=0;
+ const go=()=>{if(k>=order.length){return done()}const D=DIA[order[k]];let miss=0,left=D.g.length,cur=null;
+  const chips=shuf([...D.g.map((g,i)=>({l:g[2],i})),...D.d.map(l=>({l,i:-1}))]);
+  $('app').innerHTML=`<div class="card"><div class="meta"><span>Diagramm ${k+1} von ${order.length}</span><span><b>Frage ${D.n}</b></span></div><p class="q" style="margin-bottom:6px">${esc(D.t)}</p><p class="note" style="margin:0 0 8px">Zieh jeden Begriff auf den passenden Kreis. Oder: Begriff antippen, dann Kreis antippen. Ein Begriff gehört nirgends hin.</p>
+  <svg id="dg" class="dia" viewBox="0 0 360 225"><defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="currentColor"/></marker></defs>${D.s}${D.g.map((g,i)=>`<g class="tg" data-i="${i}"><circle cx="${g[0]}" cy="${g[1]}" r="13"/><text x="${g[0]}" y="${g[1]+4}" text-anchor="middle">?</text></g>`).join('')}</svg>
+  <div class="chips" id="chips">${chips.map((c,j)=>`<button class="lab" data-j="${j}">${esc(c.l)}</button>`).join('')}</div><div id="fb"></div></div>`;
+  const svg=$('dg');
+  const tryDrop=(j,ti)=>{const c=chips[j],b=document.querySelector(`.lab[data-j="${j}"]`),g=svg.querySelector(`.tg[data-i="${ti}"]`);if(!g||g.classList.contains('ok'))return;
+   if(c.i===ti){g.classList.add('ok');const[x,y,l]=D.g[ti];g.innerHTML=`<circle cx="${x}" cy="${y}" r="5"/><text x="${x}" y="${y-9}" text-anchor="${x<80?'start':x>280?'end':'middle'}" class="lt">${esc(l.replace(/­/g,''))}</text>`;b.remove();left--;cur=null;if(!left)fin()}
+   else{miss++;g.classList.add('no');b.classList.add('shake');setTimeout(()=>{g.classList.remove('no');b.classList.remove('shake')},450);try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}};
+  for(const g of svg.querySelectorAll('.tg'))g.onclick=()=>{if(cur!=null)tryDrop(cur,+g.dataset.i)};
+  for(const b of document.querySelectorAll('.lab')){b.onclick=()=>{document.querySelectorAll('.lab').forEach(x=>x.classList.remove('sel'));cur=+b.dataset.j;b.classList.add('sel')};
+   b.onpointerdown=e=>{const j=+b.dataset.j,sx=e.clientX,sy=e.clientY;let gh=null;
+    const mv=ev=>{if(!gh&&Math.hypot(ev.clientX-sx,ev.clientY-sy)>8){gh=b.cloneNode(true);gh.className='lab ghostl';document.body.append(gh)}if(gh){gh.style.left=ev.clientX+'px';gh.style.top=ev.clientY+'px'}};
+    const up=ev=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(!gh)return;gh.remove();const p=svgPt(svg,ev);let best=-1,bd=30;D.g.forEach((g,i)=>{const dd=Math.hypot(g[0]-p.x,g[1]-p.y);if(dd<bd){bd=dd;best=i}});if(best>=0)tryDrop(j,best)};
+    addEventListener('pointermove',mv);addEventListener('pointerup',up)}}
+  const fin=()=>{for(const b of document.querySelectorAll('.lab'))b.disabled=true;const ok=!miss;S.dia=S.dia||{};S.dia[D.t]=(S.dia[D.t]||0)+(ok?1:0);const gain=ok?20:8;S.xp+=gain;score+=gain;save();
+   $('fb').innerHTML=`<div class="fb ${ok?'ok':'bad'}"><h3>${ok?'Fehlerfrei! +20 XP':miss+' Fehlgriff'+(miss>1?'e':'')+' · +8 XP'}</h3><p>${esc(D.x)}</p><button class="link" id="sol">Originallösung Frage ${D.n}</button><div class="acts"><button class="btn main" id="nx">${k+1<order.length?'Nächstes Diagramm':'Fertig'}</button></div></div>`;$('sol').onclick=()=>sheet(D.n);$('nx').onclick=()=>{k++;go()};$('fb').scrollIntoView({block:'nearest',behavior:'smooth'})};
+  scrollTo(0,0)};
+ const done=()=>{$('app').innerHTML=`<div class="card" style="text-align:center"><div class="big">+${score} XP</div><p>Alle ${order.length} Diagramme beschriftet.</p><div class="acts"><button class="btn main" id="ag">Nochmal</button><button class="btn" id="hm">Start</button></div></div>`;$('ag').onclick=diaStart;$('hm').onclick=leaveGame};
+ go()}
+
+// ---------- 3. Ganglinien-Bau ----------
+function barsStart(){gameShell('Ganglinien-Bau');hud(`<button class="pill" style="border:0;color:#fff;font:inherit;font-weight:700;cursor:pointer" id="quit">Beenden</button>`);$('quit').onclick=leaveGame;
+ $('app').innerHTML=`<div class="card"><p class="q" style="margin-top:0">Was willst du bauen?</p><div class="modes"><button class="btn main" id="b1"><span>Einheitsganglinie falten</span><small>Frage 6</small></button><button class="btn sand" id="b2"><span>Dreiecksganglinie</span><small>Frage 36</small></button><button class="btn" id="b3"><span>Jährlichkeiten plotten</span><small>Frage 13</small></button></div></div>`;
+ $('b1').onclick=uhGame;$('b2').onclick=triGame;$('b3').onclick=rankGame}
+function uhGame(){const c=CALC.find(x=>x.n===6),fresh=(S.uh||0)>0,p=fresh?c.rnd():c.orig,[i1,i2]=p.i,u=p.u;
+ const Q=[i1*u[0],i1*u[1]+i2*u[0],i1*u[2]+i2*u[1],i1*u[3]+i2*u[2],i2*u[3]],mx=Math.ceil(Math.max(...Q)*1.35+.5);const v=[0,0,0,0,0];let checked=false;
+ $('app').innerHTML=`<div class="card"><p class="q" style="margin:0 0 8px">Zieh die Balken auf die richtige Höhe</p><p class="ctx">i₁ = ${f(i1)}, i₂ = ${f(i2)} mm/h · UH: u₁ = ${f(u[0])}, u₂ = ${f(u[1])}, u₃ = ${f(u[2])}, u₄ = ${f(u[3])}</p>
+ <svg id="bs" class="dia drag" viewBox="0 0 360 230"></svg><p class="note" style="margin:4px 0 0">Finger auf eine Spalte legen und hoch- oder runterziehen. Tipp: Q₂ = i₁·u₂ + i₂·u₁.</p><div class="acts"><button class="btn" id="hint">Tabelle zeigen</button><button class="btn main" id="ck">Prüfen</button></div><div id="tb"></div><div id="fb"></div></div>`;
+ const svg=$('bs'),X=j=>50+j*60,Y=q=>200-q/mx*170;
+ const draw=()=>{let s=`<path d="M30 30 V200 H350" fill="none" stroke="currentColor" stroke-width="1.5"/>`;for(let g=0;g<=mx;g+=mx>12?4:2)s+=`<text x="24" y="${Y(g)+4}" text-anchor="end" font-size="10" fill="currentColor">${g}</text><path d="M30 ${Y(g)} H350" stroke="currentColor" opacity=".1"/>`;
+  s+=`<polyline points="${v.map((q,j)=>`${X(j)},${Y(q)}`).join(' ')}" fill="none" stroke="#d1381f" stroke-width="2" opacity=".6"/>`;
+  v.forEach((q,j)=>{const ok=checked&&Math.abs(q-Q[j])<=Math.max(.15,Q[j]*.03);s+=`<rect x="${X(j)-20}" y="${Y(q)}" width="40" height="${200-Y(q)}" rx="4" fill="${checked?(ok?'#1b7a4b':'#d1381f'):'#0a8fd6'}" opacity=".85"/><text x="${X(j)}" y="${Y(q)-6}" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${f(q,2)}</text><text x="${X(j)}" y="216" text-anchor="middle" font-size="11" fill="currentColor">Q${'₁₂₃₄₅'[j]}</text>${checked&&!ok?`<path d="M${X(j)-24} ${Y(Q[j])} h48" stroke="#1b7a4b" stroke-width="3"/>`:''}`});
+  s+=`<text x="352" y="214" text-anchor="end" font-size="10" fill="currentColor">t (h)</text><text x="34" y="22" font-size="10" fill="currentColor">Q (m³/s)</text>`;svg.innerHTML=s};
+ let drag=-1;const set=e=>{const pt=svgPt(svg,e);if(drag<0)drag=Math.max(0,Math.min(4,Math.round((pt.x-50)/60)));v[drag]=Math.max(0,Math.min(mx,Math.round((200-pt.y)/170*mx*20)/20));checked=false;draw()};
+ svg.onpointerdown=e=>{e.preventDefault();svg.setPointerCapture(e.pointerId);drag=-1;set(e)};svg.onpointermove=e=>{if(drag>=0)set(e)};svg.onpointerup=svg.onpointercancel=()=>{drag=-1};
+ $('hint').onclick=()=>{$('tb').innerHTML=`<table class="ct"><tr><td></td>${u.map(x=>`<td>${f(x)}</td>`).join('')}<td></td></tr><tr><td>i₁ ${f(i1)}</td>${u.map(x=>`<td>${f(i1*x,2)}</td>`).join('')}<td></td></tr><tr><td>i₂ ${f(i2)}</td><td></td>${u.map(x=>`<td>${f(i2*x,2)}</td>`).join('')}</tr><tr><td>Q</td>${Q.map(q=>`<td>?</td>`).join('')}</tr></table><p class="note">Spaltenweise addieren. Die i₂-Zeile ist um eine Stunde nach rechts verschoben.</p>`};
+ $('ck').onclick=()=>{checked=true;draw();const okN=v.filter((q,j)=>Math.abs(q-Q[j])<=Math.max(.15,Q[j]*.03)).length,ok=okN===5;
+  const it=IT.find(x=>x.id==='calc6');grade(it,ok);if(ok){S.uh=(S.uh||0)+1;S.xp+=30}save();
+  $('fb').innerHTML=`<div class="fb ${ok?'ok':'bad'}"><h3>${ok?'Ganglinie stimmt! +30 XP':okN+' von 5 Balken richtig'}</h3><p>${ok?`Scheitel Q_max = ${f(Math.max(...Q),2)} m³/s.`:'Grüne Striche zeigen die richtige Höhe. Zieh die roten Balken nach und prüf nochmal.'}</p><div class="ese"><b>Eselsbrücke</b>Faltung = Dominosteine: Jeder Regenblock löst eine eigene kleine UH aus, eine Stunde versetzt. Dann stapeln.</div><div class="acts">${ok?`<button class="btn main" id="nx">Neue Zahlen</button>`:''}<button class="btn" id="bk">Zurück</button></div></div>`;
+  if($('nx'))$('nx').onclick=uhGame;$('bk').onclick=barsStart};
+ draw();scrollTo(0,0)}
+function triGame(){const c=CALC.find(x=>x.n===36),fresh=(S.tri||0)>0,p=fresh?c.rnd():c.orig,he=p.a*p.h,V=he/1000*p.A*1e6,Qm=2*V/(p.t*3600),mx=Math.ceil(Qm*1.6/10)*10;let q=mx*.2,stage=0;
+ $('app').innerHTML=`<div class="card"><p class="q" style="margin:0 0 8px">Zieh die Spitze so hoch, dass das Volumen passt</p><p class="ctx">A_E = ${f(p.A)} km², h_N = ${f(p.h)} mm, a = ${f(p.a)}, Dauer ${f(p.t)} h, dreieckig.</p>
+ <div id="s1"><label for="vin" style="font-weight:600">Schritt 1: Welches Direktabflussvolumen V muss unter das Dreieck? (m³)</label><div class="inrow" style="margin-top:6px"><input id="vin" inputmode="decimal" autocomplete="off"><button class="btn main" id="vck">Prüfen</button></div><p class="h" id="vh" style="font-size:15px;color:var(--mute)"></p></div>
+ <svg id="ts" class="dia drag hidden" viewBox="0 0 360 230"></svg><div id="tr"></div><div id="fb"></div></div>`;
+ let tries=0;$('vck').onclick=()=>{const x=num($('vin').value);if(near(x,V)){stage=1}else if(++tries<2){$('vh').textContent=`Tipp: h_eff = a · h_N = ${f(he)} mm = ${f(he/1000,4)} m. Dann mal A_E in m².`;return}else{stage=1;$('vh').textContent=''}
+  $('s1').innerHTML=`<p class="res ${tries<2&&near(x,V)?'ok':'bad'}">V = ${sci(V)} m³</p><p style="font-weight:600;margin:6px 0">Schritt 2: Zieh die Spitze, bis die Fläche V erreicht.</p>`;$('ts').classList.remove('hidden');draw()};
+ const svg=$('ts'),X=t=>40+t/p.t*300,Y=v=>200-v/mx*170;
+ const draw=()=>{const vol=q*p.t*3600/2,r=vol/V;svg.innerHTML=`<path d="M40 30 V200 H350" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M${X(0)} 200 L${X(p.t/2)} ${Y(q)} L${X(p.t)} 200Z" fill="${Math.abs(r-1)<.03?'#1b7a4b':'#0a8fd6'}" opacity=".35" stroke="#0a8fd6" stroke-width="2"/><circle cx="${X(p.t/2)}" cy="${Y(q)}" r="11" fill="#d9a441" stroke="#fff" stroke-width="2"/><path d="M40 ${Y(q)} H${X(p.t/2)}" stroke="currentColor" stroke-dasharray="4 4" opacity=".5"/><text x="46" y="${Y(q)-6}" font-size="12" font-weight="700" fill="currentColor">Q_max = ${f(q,1)} m³/s</text><text x="${X(p.t)}" y="216" text-anchor="middle" font-size="11" fill="currentColor">${f(p.t)} h</text><text x="${X(p.t/2)}" y="216" text-anchor="middle" font-size="11" fill="currentColor">${f(p.t/2)} h</text>`;
+  $('tr').innerHTML=`<div class="dmg" style="margin:8px 0"><span>Fläche</span><div class="xp"><i style="width:${Math.min(100,r*100)}%;background:${Math.abs(r-1)<.03?'var(--ok)':r>1?'var(--red)':'var(--river)'}"></i></div><b>${Math.round(r*100)} %</b></div><div class="acts"><button class="btn main" id="tck">Einloggen</button></div>`;$('tck').onclick=lock};
+ let dr=false;svg.onpointerdown=e=>{e.preventDefault();svg.setPointerCapture(e.pointerId);dr=true;mvq(e)};const mvq=e=>{const pt=svgPt(svg,e);q=Math.max(0,Math.min(mx,(200-pt.y)/170*mx));q=Math.round(q*10)/10;draw()};svg.onpointermove=e=>{if(dr)mvq(e)};svg.onpointerup=svg.onpointercancel=()=>dr=false;
+ const lock=()=>{const ok=Math.abs(q-Qm)<=Qm*.03,it=IT.find(x=>x.id==='calc36');grade(it,ok);if(ok){S.tri=(S.tri||0)+1;S.xp+=30}save();
+  $('fb').innerHTML=`<div class="fb ${ok?'ok':'bad'}"><h3>${ok?'Passt! +30 XP':'Noch nicht'}</h3><p>Q_max = 2·V/t = 2 · ${sci(V)} / (${f(p.t)}·3600 s) = <b>${f(Qm,1)} m³/s</b>.</p><div class="ese"><b>Eselsbrücke</b>Dreieck = halbes Rechteck. Darum der Faktor 2.</div><div class="acts">${ok?'<button class="btn main" id="nx">Neue Zahlen</button>':'<button class="btn main" id="rt">Nochmal ziehen</button>'}<button class="btn" id="bk">Zurück</button></div></div>`;
+  if($('nx'))$('nx').onclick=triGame;if($('rt'))$('rt').onclick=()=>$('fb').innerHTML='';$('bk').onclick=barsStart};
+ scrollTo(0,0)}
+function rankGame(){const yrs=[1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016],vals=[12.5,44.4,16.0,36.2,42.2,13.1,14.9,21.5,39.4,61.9,20.2,11.1,12.8,116.5,32.3,8.1,17.2,17.3,42.1,39.8];
+ const sorted=vals.map((v,i)=>i).sort((a,b)=>vals[b]-vals[a]);let m=0,miss=0,hq=60;
+ $('app').innerHTML=`<div class="card"><p class="q" style="margin:0 0 6px">HQ40 am Pegel Wienerbruck</p><p class="ctx">Schritt 1: Tippe die Jahreshöchstwerte vom größten zum kleinsten an. Jeder bekommt Rang m und T_s = (N+1)/m = 21/m.</p>
+ <div class="vals" id="vals">${vals.map((v,i)=>`<button class="lab" data-i="${i}">${f(v,1)}</button>`).join('')}</div><svg id="rs" class="dia" viewBox="0 0 360 230"></svg><div id="fb"></div></div>`;
+ const svg=$('rs'),X=t=>40+t/42*300,Y=q=>200-q/220*175;
+ const draw=(fit)=>{let s=`<path d="M40 20 V200 H350" fill="none" stroke="currentColor" stroke-width="1.5"/>${[0,50,100,150,200].map(g=>`<text x="34" y="${Y(g)+4}" text-anchor="end" font-size="10" fill="currentColor">${g}</text>`).join('')}${[1,10,20,30,40].map(t=>`<text x="${X(t)}" y="214" text-anchor="middle" font-size="10" fill="currentColor">${t}</text>`).join('')}<text x="350" y="226" text-anchor="end" font-size="10" fill="currentColor">T_s (Jahre)</text><text x="44" y="16" font-size="10" fill="currentColor">HQ (m³/s)</text><path d="M${X(40)} 20 V200" stroke="#d1381f" stroke-dasharray="4 4" opacity=".6"/>`;
+  for(let r=0;r<m;r++){const i=sorted[r];s+=`<circle cx="${X(21/(r+1))}" cy="${Y(vals[i])}" r="4" fill="#0a5c8a"/>`}
+  if(fit){const pts=[];for(let k=0;k<=30;k++){const t=1+k/30*39,a=Math.log(t)/Math.log(40);pts.push(`${X(t)},${Y(8+(hq-8)*Math.pow(a,1.25))}`)}s+=`<polyline points="${pts.join(' ')}" fill="none" stroke="#3fa7e0" stroke-width="2.5"/><circle cx="${X(40)}" cy="${Y(hq)}" r="11" fill="#d9a441" stroke="#fff" stroke-width="2"/><text x="${X(40)-14}" y="${Y(hq)+4}" text-anchor="end" font-size="12" font-weight="700" fill="currentColor">${Math.round(hq)}</text>`}
+  svg.innerHTML=s};draw(false);
+ for(const b of document.querySelectorAll('#vals .lab'))b.onclick=()=>{const i=+b.dataset.i;if(vals[i]===vals[sorted[m]]){b.disabled=true;b.classList.add('done');b.textContent=`${f(vals[i],1)} · m=${m+1}`;m++;draw(false);if(m===20)fit()}else{miss++;b.classList.add('shake');setTimeout(()=>b.classList.remove('shake'),450)}};
+ const fit=()=>{$('fb').innerHTML=`<p style="font-weight:600;margin:10px 0 4px">Schritt 2: Zieh den gelben Punkt bei T = 40, bis die Kurve gut durch die Punkte läuft. Lies HQ40 ab.</p><div class="acts"><button class="btn main" id="lk">Einloggen</button></div>`;svg.classList.add('drag');draw(true);
+  let dr=false;svg.onpointerdown=e=>{e.preventDefault();svg.setPointerCapture(e.pointerId);dr=true;mv(e)};const mv=e=>{const pt=svgPt(svg,e);hq=Math.max(60,Math.min(215,(200-pt.y)/175*220));draw(true)};svg.onpointermove=e=>{if(dr)mv(e)};svg.onpointerup=svg.onpointercancel=()=>dr=false;
+  $('lk').onclick=()=>{const ok=hq>=140&&hq<=200,it=IT.find(x=>x.id==='calc13');grade(it,ok&&!miss);if(ok)S.xp+=30;save();
+   $('fb').innerHTML=`<div class="fb ${ok?'ok':'bad'}"><h3>${ok?'Gut abgelesen! +30 XP':'Eher nicht'}</h3><p>Du sagst HQ40 ≈ ${Math.round(hq)} m³/s. Die Musterlösung liest ca. 170 m³/s ab, 140 bis 200 gilt. ${miss?`Beim Sortieren ${miss} Fehlgriff${miss>1?'e':''}.`:''}</p><p>Der größte Wert 116,5 bekommt m = 1, also T_s = 21. Der kleinste 8,1 bekommt T_s = 21/20 = 1,05.</p><button class="link" id="sol">Originallösung Frage 13</button><div class="acts"><button class="btn" id="bk">Zurück</button></div></div>`;$('sol').onclick=()=>sheet(13);$('bk').onclick=barsStart}};
+ scrollTo(0,0)}
+
+// ---------- 4. Deichlauf (3 Spuren, Runner) ----------
+let RN=null;
+const LCOL=['#2f8fd0','#e08a1e','#1b9a5b'],LNAME=['Links','Mitte','Rechts'];
+function runSetup(){gameShell('Deichlauf');hud(`<button class="pill" style="border:0;color:#fff;font:inherit;font-weight:700;cursor:pointer" id="quit">Beenden</button>`);$('quit').onclick=leaveGame;
+ $('app').innerHTML=`<div class="card"><p class="q" style="margin-top:0">Lauf über den Deich</p>
+ <ul class="how"><li>Kurz vor jedem Tor <b>bleibt die Zeit stehen</b>. Dann erscheinen Frage und drei Antworten auf den Schildern. Lies in Ruhe.</li><li><b>Tipp das richtige Schild an</b>, und du läufst durch. Oder wisch links/rechts und drück „Durchlaufen“.</li><li><b>Wisch hoch</b> = Sprung über Treibholz.</li><li><b>Wisch runter</b> = Ducken unter der Absperrung.</li><li>Tropfen sammeln = Punkte. Falsche Antwort oder Hindernis kostet einen Rettungsring. 5 Richtige in Folge geben einen zurück.</li></ul>
+ <p class="note">Am PC: Pfeiltasten, Leertaste = Pause.</p>
+ <p style="font-weight:700;margin:14px 0 8px">Tempo</p><div class="modes"><button class="btn" data-v="5"><span>Gemütlich</span><small>viel Lesezeit</small></button><button class="btn main" data-v="6.5"><span>Normal</span></button><button class="btn sand" data-v="8.5"><span>Schnell</span><small>für Profis</small></button></div>${S.runBest?`<p class="note">Rekord: ${S.runBest} Punkte</p>`:''}</div>`;
+ for(const b of document.querySelectorAll('[data-v]'))b.onclick=()=>runStart(+b.dataset.v)}
+function runStart(v0){
+ let pool=IT.filter(it=>it.t==='mc'&&sel.has(it.k));if(pool.length<8)pool=IT.filter(it=>it.t==='mc');
+ const w=shuf(pool.filter(it=>st(it.id).w)),nw=shuf(pool.filter(it=>!S.box[it.id])),rest=shuf(pool.filter(it=>S.box[it.id]&&!st(it.id).w)).sort((a,b)=>st(a.id).b-st(b.id).b);
+ RN={q:[...w,...nw,...rest],qi:0,v0,v:v0,vt:v0,ask:null,dist:0,lane:1,px:1,ents:[],gate:null,lives:3,score:0,streak:0,ok:0,n:0,xp:0,paused:false,over:false,last:0,raf:0,flash:0,flashC:'',wrongs:[],bob:0,jump:0,duck:0,inv:0,panels:[],shake:0,dpr:1};
+ document.body.classList.add('runner');
+ $('app').innerHTML=`<div class="rwrap"><canvas id="rc" aria-label="Läufer auf einem Deich mit drei Spuren und Antworttoren"></canvas><button class="chip rpause" id="rP" aria-label="Pause">II</button><button class="btn sand rcf hidden" id="rCf"></button><div class="ov hidden" id="rOv"></div></div>`;
+ const c=$('rc');const fit=()=>{const r=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);c.width=r.width*d;c.height=r.height*d;if(RN)RN.dpr=d};RN.ro=new ResizeObserver(fit);RN.ro.observe(c);fit();
+ let sx=0,sy=0,st0=0,done=false;
+ c.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;st0=Date.now();done=false;c.setPointerCapture(e.pointerId)});
+ c.addEventListener('pointermove',e=>{if(done)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.hypot(dx,dy)>26){done=true;swipe(dx,dy)}});
+ c.addEventListener('pointerup',e=>{if(done)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.hypot(dx,dy)>20)return swipe(dx,dy);
+  const r=c.getBoundingClientRect(),X=(e.clientX-r.left)*RN.dpr,Y=(e.clientY-r.top)*RN.dpr;const p=RN.panels.find(p=>X>=p.x&&X<=p.x+p.w&&Y>=p.y&&Y<=p.y+p.h);if(p){moveTo(p.i);if(RN.ask)goAsk();return}const fx=(e.clientX-r.left)/r.width;if(fx<.33)move(-1);else if(fx>.67)move(1)});
+ const swipe=(dx,dy)=>{if(Math.abs(dx)>Math.abs(dy))move(dx>0?1:-1);else if(dy<0)jump();else duck()};
+ $('rP').onclick=()=>rPause(!RN.paused);$('rCf').onclick=goAsk;
+ document.onkeydown=e=>{if(!RN)return;const k=e.key;if(k==='ArrowLeft'||k==='a')move(-1);else if(k==='ArrowRight'||k==='d')move(1);else if(k==='ArrowUp'||k==='w')jump();else if(k==='ArrowDown'||k==='s')duck();else if(k===' '||k==='p')rPause(!RN.paused);else if(k==='Enter'&&RN.ask)goAsk();else return;e.preventDefault()};
+ document.onvisibilitychange=()=>{if(document.hidden&&RN&&!RN.over)rPause(true)};
+ spawnGate(40);for(let z=8;z<30;z+=5)spawnBits(z,true);
+ RN.paused=true;const ov=$('rOv');ov.classList.remove('hidden');ov.innerHTML=`<div><h3>Bereit?</h3><p>Vor jedem Tor bleibt die Zeit stehen. Dann liest du die Frage in Ruhe und tippst die richtige Antwort an.</p><button class="btn sand" id="rGo">Loslaufen</button></div>`;$('rGo').onclick=()=>{ov.classList.add('hidden');rPause(false)};
+ RN.last=performance.now();RN.raf=requestAnimationFrame(rLoop);scrollTo(0,0);rHud()}
+function move(d){if(!RN||RN.paused||RN.over)return;RN.lane=Math.max(0,Math.min(2,RN.lane+d));updCf()}
+function moveTo(l){if(!RN||RN.paused||RN.over)return;RN.lane=l;updCf()}
+function updCf(){const b=$('rCf');if(b&&RN&&RN.ask)b.textContent=`Durchlaufen: ${LNAME[RN.lane]} ▶`}
+function showAsk(){$('rCf').classList.remove('hidden');updCf()}
+function goAsk(){if(!RN||!RN.ask||RN.paused)return;RN.ask=null;$('rCf').classList.add('hidden')}
+function jump(){if(!RN||RN.paused||RN.over||RN.jump>0||RN.ask)return;RN.jump=.75;RN.duck=0}
+function duck(){if(!RN||RN.paused||RN.over||RN.ask)return;RN.duck=.75;RN.jump=0}
+function rPause(p){if(!RN||RN.over)return;RN.paused=p;$('rP').textContent=p?'▶':'II';if(!p)RN.last=performance.now()}
+function rHud(){hud(`<span class="pill">${RN.xp} XP</span>${RN.streak>=2?`<span class="pill hot">Serie ${RN.streak}</span>`:''}<button class="pill" style="border:0;color:#fff;font:inherit;font-weight:700;cursor:pointer" id="quit">Beenden</button>`);$('quit').onclick=()=>rEnd(true)}
+function spawnGate(z){const it=RN.q[RN.qi%RN.q.length];RN.qi++;const opts=shuf([it.r,...shuf(it.w).slice(0,2)]);const g={k:'gate',z,it,opts,right:opts.indexOf(it.r)};RN.ents.push(g);if(!RN.gate&&!RN.hold)RN.gate=g;return g}
+function spawnBits(z,easy){const l=Math.floor(Math.random()*3),r=Math.random();
+ if(!easy&&r<.28)RN.ents.push({k:'log',z,l});
+ else if(!easy&&r<.5)RN.ents.push({k:'bar',z,l});
+ else{const l2=Math.floor(Math.random()*3);for(let j=0;j<4;j++)RN.ents.push({k:'drop',z:z+j*1.1,l:l2})}}
+function hurt(msg){if(RN.inv>0)return;RN.lives--;RN.streak=0;RN.inv=1.2;RN.flash=.5;RN.flashC='#ff6a4d';RN.shake=.35;RN.vt=Math.max(RN.v0,RN.vt*.85);RN.v*=.6;toast(msg);try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}rHud();if(RN.lives<=0){RN.over=true;setTimeout(()=>rEnd(false),400)}}
+function rLoop(now){if(!RN)return;const dt=Math.min(.05,(now-RN.last)/1000);RN.last=now;
+ if(!RN.paused&&!RN.over){if(!RN.ask)RN.v+=(RN.vt-RN.v)*Math.min(1,dt*2.2);RN.dist+=(RN.ask?0:RN.v)*dt;RN.bob+=dt*(RN.ask?1:RN.v*1.5);RN.px+=(RN.lane-RN.px)*Math.min(1,dt*14);
+  for(const k of['flash','jump','duck','inv','shake'])if(RN[k]>0)RN[k]=Math.max(0,RN[k]-dt);
+  const air=RN.jump>.1&&RN.jump<.65,low=RN.duck>.05;
+  for(const e of RN.ents){if(e.hit)continue;const d=e.z-RN.dist;
+   if(e.k==='gate'&&d<=.6){e.hit=1;rGate(e);if(RN.paused)break}
+   else if(e.k==='drop'&&d<=.6&&d>-.4&&Math.abs(RN.px-e.l)<.45){e.hit=1;RN.score+=5}
+   else if(e.k==='log'&&d<=.5&&d>-.2&&Math.abs(RN.px-e.l)<.5){e.hit=1;if(!air)hurt('Treibholz! Wisch hoch zum Springen')}
+   else if(e.k==='bar'&&d<=.5&&d>-.2&&Math.abs(RN.px-e.l)<.5){e.hit=1;if(!low)hurt('Absperrung! Wisch runter zum Ducken')}}
+  RN.ents=RN.ents.filter(e=>e.z-RN.dist>-3);const ag=RN.gate;if(ag&&!ag.asked&&!ag.hit&&ag.z-RN.dist<=11){ag.asked=1;RN.ask=ag;RN.v=0;showAsk()}
+  if(!RN.ents.some(e=>e.k==='gate'&&!e.hit)){const g=spawnGate(RN.dist+46);for(let z=RN.dist+8;z<g.z-14;z+=6.5)spawnBits(z)}
+  RN.score+=Math.round(RN.v*dt*10)/10}
+ rDraw();if(!RN.over||RN.paused)RN.raf=requestAnimationFrame(rLoop)}
+function rGate(g){const ok=RN.lane===g.right;grade(g.it,ok);RN.n++;g.res=ok;g.chose=RN.lane;
+ const nextG=()=>RN.ents.find(e=>e.k==='gate'&&!e.hit);
+ if(ok){RN.ok++;RN.streak++;const m=RN.streak>=6?3:RN.streak>=3?2:1;RN.score+=50*m;RN.xp+=10;S.xp+=10;if(RN.streak>S.best)S.best=RN.streak;RN.vt=Math.min(RN.v0*1.7,RN.vt*1.05);RN.flash=.3;RN.flashC='#4fd18f';
+  if(RN.streak%5===0&&RN.lives<3){RN.lives++;toast('Rettungsring zurück!')}else toast(m>1?`Richtig! ×${m}`:'Richtig!');save();rHud();RN.gate=nextG()||null}
+ else{RN.hold=true;RN.gate=null;RN.streak=0;RN.lives--;RN.wrongs.push(g.it);RN.flash=.5;RN.flashC='#ff6a4d';save();rHud();try{navigator.vibrate&&navigator.vibrate(150)}catch(e){}
+  RN.paused=true;const it=g.it,ov=$('rOv');ov.classList.remove('hidden');
+  ov.innerHTML=`<div class="rexp"><h3>${RN.lives>0?'Falsche Spur':'Letzter Rettungsring weg'}</h3><p class="rqq">${esc(it.q)}</p><p><b>Richtig:</b> ${esc(it.r)}</p>${it.e?`<p class="rese">${esc(it.e)}</p>`:it.x?`<p class="rese">${esc(it.x)}</p>`:''}<div class="acts"><button class="btn sand" id="rGo">${RN.lives>0?'Weiterlaufen':'Auswertung'}</button><button class="btn" id="rSol">Lösung ${it.n}</button></div></div>`;
+  $('rSol').onclick=()=>sheet(it.n);$('rGo').onclick=()=>{ov.classList.add('hidden');RN.hold=false;if(RN.lives<=0)return rEnd(false);RN.gate=nextG()||null;RN.inv=1;rPause(false)}}}
+function rEnd(quit){if(!RN||RN.ended)return;RN.ended=true;RN.over=true;RN.paused=false;cancelAnimationFrame(RN.raf);const d=dayNum();if(RN.n){if(S.day===d-1)S.streakDays=(S.streakDays||0)+1;else if(S.day!==d)S.streakDays=1;S.day=d}
+ RN.score=Math.round(RN.score);const rec=RN.score>(S.runBest||0);S.runBest=Math.max(S.runBest||0,RN.score);save();rDraw();
+ const bad=[...new Set(RN.wrongs)],ov=$('rOv');ov.classList.remove('hidden');
+ ov.innerHTML=`<div class="rexp"><h3>${rec&&RN.score?'Neuer Rekord!':quit?'Lauf beendet':'Ausgelaufen'}</h3><p><b style="font-size:30px">${RN.score}</b> Punkte · ${Math.round(RN.dist)} m<br>${RN.ok} von ${RN.n} richtig · +${RN.xp} XP</p>${bad.length?`<p style="font-size:14px">${bad.length} Frage${bad.length>1?'n':''} im Fehlerstapel.</p>`:''}<div class="acts"><button class="btn sand" id="rAg">Nochmal</button><button class="btn" id="rHm">Start</button></div></div>`;
+ const clean=()=>{document.onkeydown=null;document.onvisibilitychange=null;RN.ro&&RN.ro.disconnect();document.body.classList.remove('runner')};
+ $('rAg').onclick=()=>{const v=RN.v0;clean();RN=null;runStart(v)};$('rHm').onclick=()=>{clean();RN=null;leaveGame()}}
+function wrap(x,t,w){const words=[];for(const wd of String(t).split(' ')){if(x.measureText(wd).width<=w){words.push(wd);continue}let cur='';for(const ch of wd){if(x.measureText(cur+ch+'-').width>w&&cur.length>2){words.push(cur+'-');cur=ch}else cur+=ch}if(cur)words.push(cur)}const L=[];let cur='';for(const wd of words){const tr=cur?cur+(cur.endsWith('-')&&cur.length>1&&!/\s/.test(cur.slice(-2,-1))?'':' ')+wd:wd;if(x.measureText(tr).width>w&&cur){L.push(cur);cur=wd}else cur=tr}if(cur)L.push(cur);return L}
+function rDraw(){const c=$('rc');if(!c||!RN)return;const x=c.getContext('2d'),W=c.width,H=c.height;if(!W)return;const D=RN.dpr;
+ const sh=RN.shake>0?(Math.random()-.5)*12*D*RN.shake:0;x.save();x.translate(sh,0);
+ const hy=H*.4,cx=W/2,cam=2.2,LW=W*.3,P=(lx,d)=>{const k=cam/(cam+Math.max(-1.6,d));return[cx+lx*LW*k,hy+(H-hy)*k,k]};
+ let g=x.createLinearGradient(0,0,0,hy);g.addColorStop(0,'#0b3a58');g.addColorStop(1,'#7cc0e4');x.fillStyle=g;x.fillRect(-20,0,W+40,hy+1);
+ x.fillStyle='rgba(255,255,255,.7)';for(let i=0;i<3;i++){const ox=((i*W*.45-RN.dist*1.5)%(W*1.4)+W*1.4)%(W*1.4)-W*.2;x.beginPath();x.ellipse(ox,hy*.55+i*hy*.12,W*.09,hy*.05,0,0,7);x.ellipse(ox+W*.07,hy*.5+i*hy*.12,W*.07,hy*.05,0,0,7);x.fill()}
+ x.fillStyle='#3d7a8c';x.beginPath();x.moveTo(-20,hy);for(let i=0;i<=8;i++)x.lineTo(i*W/8,hy-H*.025*(1+Math.sin(i*1.7)));x.lineTo(W+20,hy);x.fill();
+ const far=70;g=x.createLinearGradient(0,hy,0,H);g.addColorStop(0,'#4fa8d8');g.addColorStop(1,'#0a5c8a');x.fillStyle=g;x.fillRect(-20,hy,W+40,H-hy);
+ x.strokeStyle='rgba(220,240,255,.5)';x.lineWidth=2*D;for(let i=0;i<16;i++){const d=((i*4.3-RN.dist*.5)%64+64)%64;for(const s of[-1,1]){const[a,yy]=P(s*(2.5+(i%3)),d),[b]=P(s*(3.3+(i%3)),d);x.beginPath();x.moveTo(a,yy);x.lineTo(b,yy);x.stroke()}}
+ const poly=(pts,f)=>{x.fillStyle=f;x.beginPath();pts.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.fill()};
+ poly([P(-2.1,far),P(2.1,far),P(2.1,-1.6),P(-2.1,-1.6)],'#4c8a3a');poly([P(-1.55,far),P(1.55,far),P(1.55,-1.6),P(-1.55,-1.6)],'#c9a86a');
+ x.fillStyle='rgba(120,90,40,.2)';for(let i=0;i<36;i++){const d0=((i*2-RN.dist)%72+72)%72;x.beginPath();x.moveTo(...P(-1.55,d0));x.lineTo(...P(1.55,d0));x.lineTo(...P(1.55,d0+.8));x.lineTo(...P(-1.55,d0+.8));x.fill()}
+ x.strokeStyle='rgba(255,255,255,.6)';x.lineWidth=3*D;for(const lx of[-.5,.5])for(let i=0;i<24;i++){const d0=((i*3-RN.dist)%72+72)%72;const[p,q]=P(lx,d0),[r,s]=P(lx,d0+1.4);x.beginPath();x.moveTo(p,q);x.lineTo(r,s);x.stroke()}
+ for(let i=0;i<12;i++){const d0=((i*6-RN.dist)%72+72)%72;for(const side of[-1.8,1.8]){const[px,py,k]=P(side,d0),h=H*.13*k,w=Math.max(2,W*.014*k);x.fillStyle='#fff';x.fillRect(px-w/2,py-h,w,h);x.fillStyle='#d1381f';for(let j=0;j<4;j++)x.fillRect(px-w/2,py-h+j*h/4,w,h/8)}}
+ // Tempo-Streifen
+ if(RN.v>RN.v0*1.15&&!RN.paused){x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=2*D;for(let i=0;i<8;i++){const a=Math.random()*Math.PI*2,r0=W*.35+Math.random()*W*.2;x.beginPath();x.moveTo(cx+Math.cos(a)*r0,hy+Math.sin(a)*r0*.6);x.lineTo(cx+Math.cos(a)*(r0+W*.12),hy+Math.sin(a)*(r0+W*.12)*.6);x.stroke()}}
+ const ents=RN.ents.filter(e=>!e.hit||e.k==='gate').map(e=>({e,d:e.z-RN.dist})).filter(o=>o.d<far&&o.d>-1.5).sort((p,q)=>q.d-p.d);
+ const pd=.6;let drawn=false;
+ const drawPlayer=()=>{const[px0,py,k]=P(RN.px-1,pd),s=H*.2*k;const jt=RN.jump>0?Math.sin((1-RN.jump/.75)*Math.PI):0,lift=jt*s*.9,bob=RN.jump>0?0:Math.abs(Math.sin(RN.bob))*s*.06,dk=RN.duck>0;
+  x.save();x.translate(px0,py);x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.ellipse(0,0,s*.3*(1-jt*.4),s*.07,0,0,7);x.fill();
+  x.translate(0,-lift-bob);x.rotate((RN.lane-RN.px)*.25);if(dk)x.scale(1.15,.55);if(RN.inv>0&&Math.floor(RN.inv*10)%2)x.globalAlpha=.45;
+  const leg=RN.jump>0?s*.08:Math.sin(RN.bob*2)*s*.12;x.fillStyle='#1f3a4a';x.fillRect(-s*.16,-s*.38,s*.12,s*.36+leg);x.fillRect(s*.04,-s*.38,s*.12,s*.36-leg);
+  x.fillStyle='#2b2b2b';x.fillRect(-s*.18,-s*.04+leg,s*.16,s*.07);x.fillRect(s*.02,-s*.04-leg,s*.16,s*.07);
+  x.fillStyle='#f2c230';x.beginPath();x.roundRect(-s*.26,-s*.9,s*.52,s*.56,s*.12);x.fill();x.fillStyle='#d9a441';x.fillRect(-s*.26,-s*.52,s*.52,s*.05);
+  const arm=Math.sin(RN.bob*2)*s*.1;x.fillStyle='#e8b82a';x.fillRect(-s*.36,-s*.84+arm,s*.11,s*.36);x.fillRect(s*.25,-s*.84-arm,s*.11,s*.36);
+  x.fillStyle='#f2c230';x.beginPath();x.arc(0,-s*.98,s*.17,0,7);x.fill();x.fillStyle='#e0b22a';x.beginPath();x.arc(0,-s*.98,s*.12,Math.PI,0);x.fill();
+  x.fillStyle='#c9d6de';x.fillRect(-s*.2,-s*.8,s*.4,s*.06);x.restore()};
+ RN.panels=[];const gatesToLabel=[];
+ for(const{e,d}of ents){if(!drawn&&d<pd){drawPlayer();drawn=true}
+  if(e.k==='drop'){const[px,py,k]=P(e.l-1,d),r=H*.026*k,fl=Math.sin(RN.bob+e.z)*r*.5;x.fillStyle='#3fb0ff';x.beginPath();x.moveTo(px,py-r*3.6+fl);x.quadraticCurveTo(px+r*1.3,py-r*2+fl,px,py-r+fl);x.quadraticCurveTo(px-r*1.3,py-r*2+fl,px,py-r*3.6+fl);x.fill();x.fillStyle='rgba(255,255,255,.75)';x.beginPath();x.arc(px-r*.35,py-r*2.2+fl,r*.28,0,7);x.fill()}
+  else if(e.k==='log'){const[px,py,k]=P(e.l-1,d),w=LW*k*.85,h=H*.06*k;x.fillStyle='#6b3f22';x.beginPath();x.roundRect(px-w/2,py-h,w,h,h/2);x.fill();x.fillStyle='#8a5a32';x.fillRect(px-w/2+h/2,py-h*.75,w-h,h*.18);x.fillStyle='#b98a5a';x.beginPath();x.ellipse(px+w/2-h/2,py-h/2,h*.35,h*.45,0,0,7);x.fill();if(k>.25){x.fillStyle='#fff';x.font=`800 ${12*D}px "Source Sans 3",sans-serif`;x.textAlign='center';x.fillText('▲ springen',px,py-h-6*D)}}
+  else if(e.k==='bar'){const[px,py,k]=P(e.l-1,d),w=LW*k*.9,h=H*.17*k,bt=H*.035*k;x.fillStyle='#ddd';x.fillRect(px-w/2,py-h,4*D*k+1,h);x.fillRect(px+w/2-4*D*k-1,py-h,4*D*k+1,h);for(let j=0;j<6;j++){x.fillStyle=j%2?'#fff':'#d1381f';x.fillRect(px-w/2+j*w/6,py-h,w/6,bt)}if(k>.25){x.fillStyle='#fff';x.font=`800 ${12*D}px "Source Sans 3",sans-serif`;x.textAlign='center';x.fillText('▼ ducken',px,py-h-6*D)}}
+  else if(e.k==='gate'){const[lx,ly,k]=P(-1.55,d),[rx]=P(1.55,d),hh=H*.3*k;x.fillStyle='#5a4632';x.fillRect(lx-3*k*D,ly-hh,6*k*D,hh);x.fillRect(rx-3*k*D,ly-hh,6*k*D,hh);x.fillStyle='#5a4632';x.fillRect(lx,ly-hh,rx-lx,4*k*D+1);
+   for(let i=0;i<3;i++){const[a0]=P(i-1.5,d),[a1]=P(i-.5,d);x.fillStyle=e.hit?(i===e.right?'rgba(79,209,143,.55)':'rgba(80,80,80,.25)'):LCOL[i]+'55';x.fillRect(a0+2,ly-hh,a1-a0-4,hh)}
+   if(!e.hit)gatesToLabel.push({e,d,ly,hh,k});if(!e.asked&&k>.06){x.fillStyle='#fff';x.font=`900 ${Math.max(12*D,hh*.35)}px Archivo,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText('?',(lx+rx)/2,ly-hh*.55)}}}
+ if(!drawn)drawPlayer();
+ // Antwortschilder auf dem Tor (nur nächstes Tor), mindestens lesbar groß
+ if(RN.ask){x.fillStyle='rgba(8,30,50,.35)';x.fillRect(-20,0,W+40,H)}const top=RN.ask?bannerH(x,W,H,D):0;
+ for(const{e,d,ly,hh,k}of gatesToLabel){if(e!==RN.ask)continue;
+  const spread=Math.max(LW*k,W*.325),pw=spread*.95,fs=Math.max(13*D,Math.min(19*D,LW*k*.11));x.font=`600 ${fs}px "Source Sans 3",sans-serif`;
+  const lines=e.opts.map(o=>wrap(x,o,pw-14*D)),nl=Math.max(...lines.map(l=>l.length)),ph=nl*fs*1.18+fs*1.5+10*D;
+  let py=Math.max(top+6*D,ly-hh-ph);
+  for(let i=0;i<3;i++){const pcx=cx+(i-1)*spread,px=pcx-pw/2,on=RN.lane===i;
+   x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.roundRect(px+3*D,py+4*D,pw,ph,10*D);x.fill();
+   x.fillStyle=on?'#fffbea':'#ffffff';x.beginPath();x.roundRect(px,py,pw,ph,10*D);x.fill();x.lineWidth=(on?5:3)*D;x.strokeStyle=LCOL[i];x.stroke();
+   x.fillStyle=LCOL[i];x.beginPath();x.roundRect(px,py,pw,fs*1.25,[10*D,10*D,0,0]);x.fill();
+   x.fillStyle='#fff';x.font=`800 ${fs*.8}px Archivo,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(LNAME[i]+(on?' ●':''),pcx,py+fs*.65);
+   x.fillStyle='#0d1b26';x.font=`600 ${fs}px "Source Sans 3",sans-serif`;x.textAlign='left';x.textBaseline='top';lines[i].forEach((l,j)=>x.fillText(l,px+7*D,py+fs*1.45+j*fs*1.18));
+   RN.panels.push({i,x:px,y:py,w:pw,h:ph})}
+  const[,gy]=P(0,d);x.fillStyle='rgba(0,0,0,.5)';const lbl='Zeit steht still: wähl deine Antwort';x.font=`800 ${13*D}px "Source Sans 3",sans-serif`;const tw=x.measureText(lbl).width+16*D;x.beginPath();x.roundRect(cx-tw/2,py+ph+8*D,tw,22*D,11*D);x.fill();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(lbl,cx,py+ph+19*D)}
+ if(RN.ask)bannerH(x,W,H,D,true);
+ // HUD im Bild
+ x.textBaseline='middle';x.textAlign='right';x.font=`900 ${22*D}px Archivo,sans-serif`;x.fillStyle='#fff';x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=4*D;x.fillText(Math.round(RN.score),W-12*D,H-24*D);x.shadowBlur=0;
+ for(let i=0;i<3;i++){const rx=14*D+i*28*D,ry=H-24*D;x.globalAlpha=i<RN.lives?1:.25;x.lineWidth=6*D;x.strokeStyle='#ff6a4d';x.beginPath();x.arc(rx+10*D,ry,9*D,0,7);x.stroke();x.strokeStyle='#fff';x.lineWidth=6*D;x.setLineDash([4*D,10*D]);x.beginPath();x.arc(rx+10*D,ry,9*D,0,7);x.stroke();x.setLineDash([]);x.globalAlpha=1}
+ if(RN.flash>0){x.fillStyle=RN.flashC;x.globalAlpha=Math.min(.35,RN.flash);x.fillRect(-20,0,W+40,H);x.globalAlpha=1}
+ x.restore()}
+function bannerH(x,W,H,D,draw){const g=RN.ask;if(!g)return 0;const fs=15.5*D;x.font=`800 ${fs}px Archivo,sans-serif`;const lines=wrap(x,g.it.q,W-90*D),h=lines.length*fs*1.22+16*D;
+ if(draw){x.fillStyle='rgba(6,28,44,.82)';x.fillRect(0,0,W,h);x.fillStyle='#fff';x.textAlign='left';x.textBaseline='top';lines.forEach((l,j)=>x.fillText(l,12*D,8*D+j*fs*1.22))}return h}
+
+window.dbg={get F(){return F},get R(){return RN}};home();
+}
+</script>
+<script>
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+document.addEventListener('gesturestart',e=>e.preventDefault());
+</script>
+</body>
+</html>
