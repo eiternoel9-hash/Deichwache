@@ -76,6 +76,55 @@ function amb(rain, river, over = 0) {
   a.wind.f.frequency.setTargetAtTime(320 + 180 * Math.sin(t * .3), t, 1);
 }
 
+
+// ---------------------------------------------------------------- Musik (im Gerät erzeugt)
+const MU = { on: false, id: 0, step: 0, next: 0, bpm: 124, mode: 'run', g: null };
+const musOn = () => !(window.HG && H.S.mus === false);
+const midi = n => 440 * Math.pow(2, (n - 69) / 12);
+// a-Moll: Am F C G | Am F G E
+const PROG = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62], [57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 56, 59]];
+function mnote(type, f, t, dur, vol, cut = 0) {
+  const c = AU.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f;
+  let node = o; if (cut) { const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(cut, t); fl.frequency.exponentialRampToValueAtTime(Math.max(200, cut * .3), t + dur); o.connect(fl); node = fl; }
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  node.connect(g); g.connect(MU.g); o.start(t); o.stop(t + dur + .03);
+}
+function mdrum(k, t, vol) {
+  const c = AU.ctx;
+  if (k === 'kick') { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + .12); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + .25); o.connect(g); g.connect(MU.g); o.start(t); o.stop(t + .3); return; }
+  const s = c.createBufferSource(); s.buffer = AU.nb; const f = c.createBiquadFilter(), g = c.createGain();
+  if (k === 'hat') { f.type = 'highpass'; f.frequency.value = 7000; } else { f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = .7; }
+  const d = k === 'hat' ? .04 : .16; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  s.connect(f); f.connect(g); g.connect(MU.g); s.start(t, Math.random()); s.stop(t + d + .02);
+}
+function mstep(i, t) {
+  const sp = 60 / MU.bpm / 4, bar = Math.floor(i / 16) % 8, st = i % 16, ch = PROG[bar], run = MU.mode === 'run';
+  // Schlagzeug
+  if (st % 4 === 0) mdrum('kick', t, run ? .55 : .4);
+  if (run && (st === 4 || st === 12)) mdrum('snare', t, .22);
+  if (!run && st === 8) mdrum('snare', t, .12);
+  if (st % 2 === 1 || (run && st % 4 === 2)) mdrum('hat', t, st % 4 === 2 ? .05 : .03);
+  // Bass in Achteln mit Oktavsprung
+  if (st % 2 === 0) mnote('sawtooth', midi(ch[0] - 24 + (st % 8 === 6 ? 12 : 0)), t, sp * 1.8, .13, 900);
+  // Arpeggio
+  if (run || st % 2 === 0) { const seq = [0, 1, 2, 1, 2, 0, 1, 2], n = ch[seq[st % 8]] + 12 + (st >= 8 && bar % 2 ? 12 : 0); mnote('square', midi(n), t, sp * .9, run ? .035 : .025, 3200); }
+  // Fläche am Taktanfang
+  if (st === 0) for (const n of ch) mnote('triangle', midi(n), t, sp * 15, .045);
+  // Melodie-Ruf alle zwei Takte
+  if (run && bar % 2 === 1 && [0, 3, 6, 10].includes(st)) { const mel = [ch[2] + 12, ch[1] + 12, ch[0] + 12, ch[1] + 12][[0, 3, 6, 10].indexOf(st)]; mnote('triangle', midi(mel), t, sp * 2.5, .07); }
+}
+export function music(on, mode = 'run') {
+  const c = AU.ctx; MU.mode = mode;
+  if (!on) { MU.on = false; clearInterval(MU.id); MU.id = 0; if (MU.g && c) MU.g.gain.setTargetAtTime(0, c.currentTime, .1); return; }
+  if (!c || !musOn()) return;
+  if (!MU.g) { MU.g = c.createGain(); MU.g.connect(AU.out); }
+  MU.g.gain.setTargetAtTime(mode === 'run' ? .5 : .32, c.currentTime, .2);
+  if (MU.on) return; MU.on = true; MU.next = c.currentTime + .08;
+  MU.id = setInterval(() => { if (c.state !== 'running') return; const sp = 60 / MU.bpm / 4; while (MU.next < c.currentTime + .15) { mstep(MU.step++, MU.next); MU.next += sp; } }, 30);
+}
+export function musicTempo(bpm) { MU.bpm = bpm; }
+export function setMusic(on) { if (!on) music(false); }
+
 // ---------------------------------------------------------------- Vibration
 let hx = null;
 export function buzz(ms = 30) {
@@ -386,7 +435,7 @@ function makePlayer() {
 // ---------------------------------------------------------------- DEICHLAUF
 const LW = 1.75, LCOL = ['#2f8fd0', '#e08a1e', '#1b9a5b'], LNAME = ['Links', 'Mitte', 'Rechts'];
 const POW = { vest: ['Rettungsweste', 'schützt vor einem Treffer'], mag: ['Magnet', 'zieht Tropfen an'], boot: ['Gummistiefel', 'Supersprung über Wände'], x2: ['Doppelt', 'Punkte ×2'] };
-const OB = { log: { len: .7, msg: 'Treibholz! Wisch hoch zum Springen' }, rlog: { len: .7, msg: 'Treibholz! Wisch hoch zum Springen' }, bar: { len: .3, msg: 'Absperrung! Wisch runter zum Rutschen' }, wall: { len: 1, msg: 'Sandsackwand! Spur wechseln' }, cart: { len: 3.2, msg: 'Pumpenwagen! Spur wechseln' }, surge: { len: 1.4, msg: 'Welle! Spring drüber' } };
+const OB = { log: { len: .7, msg: 'Treibholz! Wisch hoch zum Springen' }, rlog: { len: .7, msg: 'Treibholz! Wisch hoch zum Springen' }, bar: { len: .3, msg: 'Absperrung! Wisch runter zum Rutschen' }, wall: { len: 1, msg: 'Sandsackwand! Spur wechseln' }, cart: { len: 3.2, msg: 'Pumpenwagen! Spur wechseln' }, surge: { len: 1.4, msg: 'Welle! Spring drüber' }, tank: { len: 1.0, msg: 'Container! Früh springen' }, boat: { len: 1.4, msg: 'Schlauchboot! Springen oder ausweichen' }, hole: { len: 2.4, msg: 'Deichbruch! Drüberspringen' } };
 
 export function runner(v0, pool) {
   const app = $('app');
@@ -400,9 +449,9 @@ export function runner(v0, pool) {
   const E = baseScene(box, { fogNear: 16, fogFar: 150, shadow: 13, onResize: (W, H, c) => { c.fov = W / H < .75 ? 68 : 58; } });
   const { scene, cam, P } = E;
   const R = {
-    q: pool, qi: 0, v0, v: v0 * .6, vt: v0, dist: 0, lane: 1, px: 1, y: 0, vy: 0, roll: 0, rollQ: 0,
+    q: pool, qi: 0, v0, v: v0 * .75, vt: v0, dist: 0, lane: 1, px: 1, y: 0, vy: 0, roll: 0, rollQ: 0,
     lives: 3, shield: 0, mag: 0, boot: 0, x2: 0, score: 0, drops: 0, streak: 0, ok: 0, n: 0, xp: 0,
-    paused: false, over: false, ended: false, ents: [], nz: 26, gz: 95, gateEvery: Math.max(170, v0 * 21), ask: null, askShown: 0,
+    paused: false, over: false, ended: false, ents: [], nz: 26, gz: 95, gateEvery: Math.max(200, v0 * 20), ask: null, askShown: 0,
     ts: 1, tsT: 1, inv: 0, shake: 0, raf: 0, ro: null, wrongs: [], ph: 0, lastPow: 60, t: 0, last: performance.now(), busy: [0, 0, 0], flash: 0, hudS: ''
   };
   R.ro = E.ro;
@@ -489,6 +538,26 @@ export function runner(v0, pool) {
       return g;
     },
     surge: () => { const g = new T.Group(), m = new T.Mesh(new T.CapsuleGeometry(.36, 6.4, 6, 18).rotateZ(Math.PI / 2), surgeM); m.scale.set(1, .85, 1.5); m.position.y = .2; m.castShadow = true; g.add(m); return g; },
+    tank: () => {
+      const g = new T.Group(), inner = new T.Mesh(new T.BoxGeometry(1.15, 1.05, 1), new T.MeshStandardMaterial({ color: '#e9ecef', roughness: .35, transparent: true, opacity: .92 })); inner.position.y = .62; inner.castShadow = true; g.add(inner);
+      const wat = new T.Mesh(new T.BoxGeometry(1.1, .6, .95), new T.MeshStandardMaterial({ color: '#7d7158', roughness: .2 })); wat.position.y = .4; g.add(wat);
+      for (const x of [-.6, .6]) for (const z of [-.52, .52]) { const p = new T.Mesh(new T.BoxGeometry(.05, 1.2, .05), metalM); p.position.set(x, .6, z); g.add(p); }
+      for (const y of [.15, .65, 1.15]) for (const z of [-.52, .52]) { const b = new T.Mesh(new T.BoxGeometry(1.25, .04, .04), metalM); b.position.set(0, y, z); g.add(b); }
+      const pal = new T.Mesh(new T.BoxGeometry(1.25, .12, 1.1), new T.MeshStandardMaterial({ color: '#7a5a3a', roughness: .9 })); pal.position.y = .06; g.add(pal); return g;
+    },
+    boat: () => {
+      const g = new T.Group(), m = new T.MeshStandardMaterial({ color: '#ff6a1a', roughness: .5 });
+      const t1 = new T.Mesh(new T.CapsuleGeometry(.22, 1.3, 6, 12).rotateX(Math.PI / 2), m); t1.position.set(-.45, .3, 0); t1.castShadow = true; g.add(t1);
+      const t2 = t1.clone(); t2.position.x = .45; g.add(t2);
+      const fl = new T.Mesh(new T.BoxGeometry(.75, .08, 1.5), dark); fl.position.y = .15; g.add(fl);
+      const ro = new T.Mesh(new T.TorusGeometry(.42, .04, 6, 24, Math.PI).rotateY(Math.PI / 2), m); ro.position.set(0, .3, .82); ro.rotation.x = Math.PI / 2; g.add(ro); return g;
+    },
+    hole: () => {
+      const g = new T.Group(), w = new T.Mesh(new T.PlaneGeometry(1.7, 2.4, 8, 8).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: '#3b3424', roughness: .05, metalness: .2 })); w.position.set(0, .015, -1.2); g.add(w);
+      const rimM = new T.MeshStandardMaterial({ color: '#5a4a35', roughness: 1 });
+      for (const z of [0, -2.4]) { const r = new T.Mesh(new T.BoxGeometry(1.75, .12, .25), rimM); r.position.set(0, .04, z); r.rotation.z = rnd(-.05, .05); g.add(r); }
+      g.userData.w = w; return g;
+    },
     pow: () => { const g = new T.Group(); const d = new T.Mesh(new T.PlaneGeometry(.85, .85), new T.MeshBasicMaterial({ transparent: true, depthWrite: false })); d.position.y = 1; g.add(d); const r = new T.Mesh(new T.TorusGeometry(.52, .04, 8, 36), new T.MeshBasicMaterial({ color: '#fff' })); r.position.y = 1; g.add(r); g.userData.d = d; g.userData.r = r; return g; },
     gate: () => {
       const g = new T.Group(), wood = new T.MeshStandardMaterial({ color: '#5a4632', roughness: .85 });
@@ -520,13 +589,14 @@ export function runner(v0, pool) {
     const e = add('gate', z, 1, { it, opts, right: opts.indexOf(it.r) });
     e.m.userData.panels.forEach((p, i) => { p.material.color.set(LCOL[i]); p.material.emissive.set(LCOL[i]); p.material.opacity = .28; }); e.m.userData.q.visible = true;
   };
+  const shuf3 = a => a.slice().sort(() => Math.random() - .5);
   const pattern = z => {
-    const L = clamp(R.dist / 1500, 0, 1), av = [0, 1, 2].filter(l => !(R.busy[l] > z - 4));
+    const L = clamp(.15 + R.dist / 900, 0, 1), av = [0, 1, 2].filter(l => !(R.busy[l] > z - 4));
     const free3 = av.length === 3;
     const W = [['single', 2.6 - 1.4 * L], ['double', 1.6], ['lowAll', .7 + L], ['barAll', .7 + L]];
-    if (L > .1) W.push(['cart', .8 + L]); if (L > .06) W.push(['rlog', .8]); if (L > .2) W.push(['wallLow', .5 + 1.4 * L]); if (L > .3) W.push(['combo', 1.5 * L]);
+    if (L > .1) W.push(['cart', .8 + L]); W.push(['rlog', .7], ['tank', .9], ['boat', .5 + L], ['hole', .6 + L]); if (L > .2) W.push(['wallLow', .5 + 1.4 * L]); if (L > .3) W.push(['combo', 1.5 * L], ['zigzag', 1.2 * L], ['cart2', L]);
     let s = W.reduce((a, b) => a + b[1], 0) * Math.random(), type = 'single'; for (const [k, wt] of W) { s -= wt; if (s <= 0) { type = k; break; } }
-    if (!free3 && type !== 'single' && type !== 'lowAll' && type !== 'barAll') type = 'single';
+    if (!free3 && !['single', 'lowAll', 'barAll', 'tank', 'hole'].includes(type)) type = 'single';
     let extra = 0;
     const otherFree = blocked => av.filter(l => !blocked.includes(l));
     if (type === 'single') { const l = pick(av), k = pick(['log', 'log', 'bar', 'wall', 'wall']); add(k, z, l); const fl = otherFree([l]); if (k === 'log' && Math.random() < .5) coins(z, l, 6, 1); else if (fl.length) coins(z - 3, pick(fl), 6); }
@@ -536,6 +606,11 @@ export function runner(v0, pool) {
     else if (type === 'cart') { const l = pick(av), zz = z + 30; add('cart', zz, l, { mv: 1 }); R.busy[l] = zz + 4; const fl = otherFree([l]); coins(z, pick(fl), 8); if (L > .35) add(pick(['log', 'bar']), z + 8, pick(fl)); }
     else if (type === 'rlog') { add('rlog', z, 1, { ph: rnd(0, 6) }); coins(z, pick(av), 6, 1); }
     else if (type === 'wallLow') { const fr = pick(av); for (const l of av) add(l === fr ? pick(['log', 'bar']) : 'wall', z, l); }
+    else if (type === 'tank') { const l = pick(av); add('tank', z, l); const o = otherFree([l]); if (o.length && L > .4) add(pick(['wall', 'bar', 'tank']), z, pick(o)); coins(z, l, 7, 1); }
+    else if (type === 'boat') { add('boat', z, 1, { ph: rnd(0, 6) }); coins(z + 4, pick(av), 5); }
+    else if (type === 'hole') { if (free3 && Math.random() < .5) { for (const l of av) add('hole', z, l); coins(z, 1, 7, 1); } else { const l = pick(av); add('hole', z, l); const o = otherFree([l]); if (o.length) add(pick(['log', 'bar', 'wall']), z, pick(o)); coins(z, l, 7, 1); } }
+    else if (type === 'zigzag') { let l = pick([0, 2]); const n = 3 + Math.round(L * 2), dz = Math.max(5, R.vt * .55); for (let k = 0; k < n; k++) { for (const x of [0, 1, 2]) if (x !== l) add(x === 1 || Math.random() < .5 ? 'wall' : 'tank', z + k * dz, x); coins(z + k * dz - 2, l, 3); l = l === 1 ? pick([0, 2]) : 1; } extra = (n - 1) * dz; }
+    else if (type === 'cart2') { const ls = shuf3(av).slice(0, 2); for (const l of ls) { add('cart', z + 30 + rnd(0, 8), l, { mv: 1 }); R.busy[l] = z + 40; } const fr = av.find(l => !ls.includes(l)); coins(z, fr, 8); }
     else if (type === 'combo') { for (const l of av) add('log', z, l); const z2 = z + Math.max(6, R.vt * .62); for (const l of av) add('bar', z2, l); coins(z, 1, 6, 1); extra = z2 - z; }
     if (R.dist + 40 > R.lastPow + 230 && Math.random() < .45) { R.lastPow = R.dist + 40; add('pow', z - 5, pick(av), { p: pick(Object.keys(POW)) }); }
     return extra;
@@ -544,7 +619,7 @@ export function runner(v0, pool) {
     while (R.nz < R.dist + 150) {
       if (R.nz >= R.gz - 26) { gateAt(R.gz); R.nz = R.gz + 16; R.gz += R.gateEvery; continue; }
       const extra = pattern(R.nz);
-      R.nz += extra + Math.max(R.vt * .95, R.vt * rnd(1.15, 1.7) * (1 - .25 * clamp(R.dist / 1500, 0, 1)));
+      R.nz += extra + Math.max(R.vt * .82, R.vt * rnd(1.0, 1.5) * (1 - .3 * clamp(R.dist / 900, 0, 1)));
     }
   };
 
@@ -573,6 +648,7 @@ export function runner(v0, pool) {
   document.onvisibilitychange = () => { if (document.hidden && !R.over && !R.askShown) pause(true); };
   const pause = p => {
     if (R.over) return; R.paused = p; $('rP').textContent = p ? '▶' : 'II'; const ov = $('rOv');
+    music(!p, 'run');
     if (p) { ov.classList.remove('hidden'); ov.innerHTML = `<div><h3>Pause</h3><p>${Math.round(R.dist)} m gelaufen · ${R.ok} von ${R.n} richtig</p><div class="acts"><button class="btn sand" id="rRes">Weiter</button><button class="btn" id="rEnd">Beenden</button></div></div>`; $('rRes').onclick = () => pause(false); $('rEnd').onclick = () => end(true); }
     else { ov.classList.add('hidden'); R.last = performance.now(); }
   };
@@ -620,7 +696,7 @@ export function runner(v0, pool) {
 
   // --- Haupt-Schleife
   const step = dt => {
-    R.vt = R.v0 * (1 + Math.min(.95, R.dist / 1700)); R.v += (R.vt - R.v) * Math.min(1, dt * 1.2);
+    R.vt = R.v0 * (1 + Math.min(1.25, R.dist / 1100)); musicTempo(124 + (R.v / R.v0 - 1) * 36); R.v += (R.vt - R.v) * Math.min(1, dt * 1.2);
     R.dist += R.v * dt; R.score += R.v * dt * .5 * (R.x2 > 0 ? 2 : 1);
     if (R.y > 0 || R.vy > 0) { R.vy -= 26 * dt; R.y += R.vy * dt; if (R.y <= 0) { R.y = 0; R.vy = 0; sfx('land'); if (R.rollQ) { R.rollQ = 0; R.roll = .72; sfx('roll'); } } }
     for (const k of ['roll', 'inv', 'shake', 'mag', 'boot', 'x2']) if (R[k] > 0) R[k] = Math.max(0, R[k] - dt);
@@ -628,7 +704,7 @@ export function runner(v0, pool) {
     const rolling = R.roll > 0 && R.y < .3;
     for (const e of R.ents) {
       if (e.k === 'cart' && e.mv) { if (!e.go && e.z - R.dist < 70 && !R.ents.some(g => g.k === 'gate' && !g.done && g.z < e.z && g.z > R.dist)) e.go = 1; if (e.go) e.z -= 7.5 * dt; }
-      if (e.k === 'rlog') e.x = 1 + Math.sin(e.ph + R.t * 1.6);
+      if (e.k === 'rlog') e.x = 1 + Math.sin(e.ph + R.t * 1.6); if (e.k === 'boat') e.x = 1 + Math.sin(e.ph + R.t * 2.3) * 1.05;
       if (e.k === 'drop' && R.mag > 0 && !e.hit && e.z - R.dist < 14 && e.z - R.dist > -1) { const k = Math.min(1, dt * 7); e.x += (R.px - e.x) * k; e.y += (R.y + .9 - e.y) * k; e.z += (R.dist + .2 - e.z) * k * .6; }
       if (e.hit) continue;
       const zr = e.z - R.dist;
@@ -637,7 +713,7 @@ export function runner(v0, pool) {
       const L = OB[e.k].len;
       if (zr < .3 && zr > -(L + .3) && (e.all || Math.abs(R.px - e.x) < .62)) {
         let h = false;
-        if (e.k === 'log' || e.k === 'rlog') h = R.y < .62; else if (e.k === 'surge') h = R.y < .5; else if (e.k === 'bar') h = !rolling;
+        if (e.k === 'log' || e.k === 'rlog') h = R.y < .62; else if (e.k === 'surge') h = R.y < .5; else if (e.k === 'bar') h = !rolling; else if (e.k === 'tank') h = R.y < 1.02; else if (e.k === 'boat') h = R.y < .6; else if (e.k === 'hole') h = R.y < .05 && zr < -.3 && zr > -(L - .3);
         else h = R.y < (e.k === 'wall' ? 2.05 : 2.0);
         if (h) { e.hit = 1; hit(e); }
       }
@@ -681,6 +757,7 @@ export function runner(v0, pool) {
       m.position.set(e.all || e.k === 'gate' ? 0 : x, 0, -e.z);
       if (e.k === 'rlog') { m.rotation.set(0, 0, 0); m.children[0].rotation.x = -R.t * 4; m.children[0].rotation.z = Math.PI / 2; }
       if (e.k === 'cart') { m.rotation.y = 0; if (m.userData.lamp) m.userData.lamp.material.emissiveIntensity = Math.sin(R.t * 14) > 0 ? 4 : .2; }
+      if (e.k === 'boat') { m.rotation.set(Math.sin(R.t * 6 + e.z) * .08, Math.cos(e.ph + R.t * 2.3) * .5, Math.sin(R.t * 5) * .06); }
       if (e.k === 'bar') m.userData.lamp.material.emissiveIntensity = Math.sin(R.t * 8) > 0 ? 3 : .1;
       if (e.k === 'surge') { m.children[0].scale.set(1, .85 + Math.sin(R.t * 5) * .08, 1.5); if (Math.random() < .5) P.emit(rnd(-3, 3), .55, -e.z + rnd(-.4, .4), rnd(-.4, .4), rnd(.5, 2), rnd(-.4, .4), .5, .07, new T.Color('#d9d3c3'), 6); }
       if (e.k === 'pow') { m.userData.d.material.map = iconT[e.p]; m.userData.d.material.needsUpdate = m.userData.d.material.map !== m.userData.lastMap; m.userData.lastMap = iconT[e.p]; m.userData.d.quaternion.copy(cam.quaternion); m.userData.r.quaternion.copy(cam.quaternion); m.position.y = Math.sin(R.t * 3) * .12; m.userData.r.scale.setScalar(1 + Math.sin(R.t * 5) * .08); }
@@ -711,16 +788,16 @@ export function runner(v0, pool) {
     R.score = Math.round(R.score); const rec = R.score > (H.S.runBest || 0); H.S.runBest = Math.max(H.S.runBest || 0, R.score); H.S.dropsAll = (H.S.dropsAll || 0) + R.drops; H.save();
     const bad = [...new Set(R.wrongs)], ov = $('rOv'); ov.classList.remove('hidden'); $('r3Q').classList.add('hidden');
     ov.innerHTML = `<div class="rexp"><h3>${rec && R.score ? 'Neuer Rekord!' : quit ? 'Lauf beendet' : 'Ausgelaufen'}</h3><p><b style="font-size:30px">${R.score.toLocaleString('de-AT')}</b> Punkte · ${Math.round(R.dist)} m · ${R.drops} Tropfen<br>${R.ok} von ${R.n} richtig · +${R.xp} XP</p>${bad.length ? `<p style="font-size:14px">${bad.length} Frage${bad.length > 1 ? 'n' : ''} im Fehlerstapel.</p>` : ''}<div class="acts"><button class="btn sand" id="rAg">Nochmal</button><button class="btn" id="rHm">Start</button></div></div>`;
-    amb(0, 0);
+    amb(0, 0); music(false);
     $('rAg').onclick = () => { R.dispose(); H.setRN(null); runner(R.v0, H.runPool()); };
     $('rHm').onclick = () => { H.leaveGame(); };
   };
-  R.dispose = () => { if (R.dead) return; R.dead = 1; cancelAnimationFrame(R.raf); document.onkeydown = null; document.onvisibilitychange = null; amb(0, 0); E.dispose(); };
+  R.dispose = () => { if (R.dead) return; R.dead = 1; music(false); cancelAnimationFrame(R.raf); document.onkeydown = null; document.onvisibilitychange = null; amb(0, 0); E.dispose(); };
   // Start
   placeKerb(0); gen();
   R.paused = true; const ov = $('rOv'); ov.classList.remove('hidden');
   ov.innerHTML = `<div><h3>Bereit?</h3><p>Wischen: links/rechts = Spur, hoch = Springen, runter = Rutschen. Das Tempo steigt. Vor jedem Tor bleibt die Zeit stehen, dann wählst du die Antwort.</p><button class="btn sand" id="rGo">Loslaufen</button></div>`;
-  $('rGo').onclick = () => { unlock(); ov.classList.add('hidden'); R.paused = false; R.last = performance.now(); sfx('go'); };
+  $('rGo').onclick = () => { unlock(); ov.classList.add('hidden'); R.paused = false; R.last = performance.now(); sfx('go'); music(true, 'run'); };
   R.raf = requestAnimationFrame(frame); scrollTo(0, 0); hudUpd();
   return R;
 }
@@ -861,10 +938,11 @@ gl_FragColor=vec4(c,va*e*(.55+.45*n));
         H.F.Q = Qs; const qs = `<b>Überfall ${fmt(Qs)} m³/s</b><br><small>Poleni: Q = ⅔·μ·b·√(2g)·h³ᐟ²</small>`; const qe = $('f3q'); if (qe && qe.dataset.s !== qs) { qe.dataset.s = qs; qe.innerHTML = qs; qe.classList.toggle('on', Qs > 0.001); }
         const cur = $('f3cur'); if (cur) { cur.setAttribute('cx', (H.F.t / H.F.T * 104).toFixed(1)); cur.setAttribute('cy', (40 - H.Wt() * 3.4).toFixed(1)); }
         amb(1, .5 + Math.min(.5, Math.max(...wl) / 12), Math.min(1, Qs / 3));
+        if (H.F.paused || H.F.over) music(false); else { musicTempo(100 + H.F.wave * 4); music(true, 'flood'); }
         cam.position.x = Math.sin(t * .15) * .35; cam.lookAt(0, -.4, -1.5);
         E.r.render(scene, cam);
       },
-      dispose() { amb(0, 0, 0); E.dispose(); }
+      dispose() { amb(0, 0, 0); music(false); E.dispose(); }
     };
     H.F.g3 = ctrl;
     return ctrl;

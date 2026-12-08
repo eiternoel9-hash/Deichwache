@@ -187,6 +187,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .f3q{position:absolute;right:6px;top:6px;background:rgb(0 0 0/.45);color:#fff;border-radius:8px;padding:4px 8px;font:700 12px/1.25 "Source Sans 3",sans-serif;pointer-events:none;text-align:right;max-width:58%}.f3q small{font-weight:600;opacity:.8}.f3q.on{background:rgb(200 50 30/.88)}
 .kans p{margin:8px 0}.kans ul{margin:6px 0;padding-left:20px}.kans li{margin:3px 0}
 .kd summary{cursor:pointer;font-weight:600;line-height:1.35}.kd summary b{color:var(--river);margin-right:4px}.kd{margin-top:8px;padding:12px 14px}
+
+.tgl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.tgl .btn{flex:1 1 30%;min-width:0}
 #kq{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
 </style>
 </head>
@@ -508,10 +510,10 @@ function home(){document.body.classList.remove('playing');
  <div class="sec"><h2>Kapitel für die Runde</h2><div class="chaps">${chap}</div>
  <p class="note">Tippe Kapitel an, um nur diese zu üben. Alles leer heißt alle. Fortschritt bleibt nur in diesem Browser gespeichert.</p></div>
  <div class="card" style="margin-top:18px"><b>So geht's</b><p style="margin:6px 0 0;font-size:16px">Alle Spiele nutzen dieselben Fragen. Was du falsch machst, landet im Fehlerstapel und kommt wieder, bis es sitzt. XP aus allen Spielen lassen deinen Deich wachsen.</p>
- <div class="two" style="margin-top:12px"><button class="btn" id="tSnd">Ton: ${S.snd===false?'aus':'an'}</button><button class="btn" id="tGfx">Grafik: ${S.gfx==='2d'?'einfach':'3D'}</button></div>
+ <div class="tgl"><button class="btn" id="tSnd">Ton: ${S.snd===false?'aus':'an'}</button><button class="btn" id="tMus">Musik: ${S.mus===false?'aus':'an'}</button><button class="btn" id="tGfx">Grafik: ${S.gfx==='2d'?'einfach':'3D'}</button></div>
  <button class="link" id="reset">Fortschritt zurücksetzen</button></div>`;
  $('k17go').onclick=()=>katStart('k17');$('k23go').onclick=()=>katStart('k23');$('kBr').onclick=katBrowse;
- $('tSnd').onclick=()=>{S.snd=S.snd===false;save();window.G3D&&G3D.setSound(S.snd!==false);home()};$('tGfx').onclick=()=>{S.gfx=S.gfx==='2d'?'3d':'2d';save();home()};
+ $('tSnd').onclick=()=>{S.snd=S.snd===false;save();window.G3D&&G3D.setSound(S.snd!==false);home()};$('tMus').onclick=()=>{S.mus=S.mus===false;save();window.G3D&&G3D.setMusic(S.mus!==false);home()};$('tGfx').onclick=()=>{S.gfx=S.gfx==='2d'?'3d':'2d';save();home()};
  $('gFlood').onclick=floodStart;$('gRun').onclick=runSetup;$('gBars').onclick=barsStart;$('gDia').onclick=diaStart;$('mMix').onclick=()=>start('mix');$('mErr').onclick=()=>start('err');$('mCalc').onclick=()=>start('calc');$('mExam').onclick=examSetup;
  for(const b of document.querySelectorAll('.chap'))b.onclick=()=>{const k=+b.dataset.k;const all=sel.size===10;if(all)sel=new Set([k]);else if(sel.has(k)){sel.delete(k);if(!sel.size)sel=new Set(Object.keys(CH).map(Number))}else sel.add(k);home()};
  $('reset').onclick=e=>{const b=e.target;if(b.dataset.c){S={xp:0,box:{},day:0,streakDays:0,best:0,rounds:0};save();home()}else{b.dataset.c=1;b.textContent='Wirklich alles löschen? Nochmal tippen.'}};
@@ -854,10 +856,10 @@ const LCOL=['#2f8fd0','#e08a1e','#1b9a5b'],LNAME=['Links','Mitte','Rechts'];
 function runSetup(){gameShell('Deichlauf');hud(`<button class="pill" style="border:0;color:#fff;font:inherit;font-weight:700;cursor:pointer" id="quit">Beenden</button>`);$('quit').onclick=leaveGame;
  $('app').innerHTML=`<div class="card"><p class="q" style="margin-top:0">Lauf über den Deich</p>
  <ul class="how"><li><b>Wisch links/rechts</b> = Spur wechseln. <b>Hoch</b> = Springen über Treibholz und Wellen. <b>Runter</b> = Rutschen unter Absperrungen (in der Luft: schnell runter).</li><li>Sandsackwände und Pumpenwagen musst du umlaufen. Wagen kommen dir entgegen, Treibholz rollt quer über den Deich. Das Tempo steigt mit jedem Meter.</li><li>Power-ups: <b>Weste</b> schützt einmal, <b>Magnet</b> zieht Tropfen an, <b>Gummistiefel</b> = Supersprung über Wände, <b>×2</b> doppelte Punkte.</li><li>Vor jedem Tor <b>bleibt die Zeit stehen</b>. Tipp die richtige Antwort an, dann läufst du durch diese Spur.</li><li>Falsche Antwort oder Treffer kostet einen Rettungsring. 5 Richtige in Folge geben einen zurück.</li></ul>
- <p class="note">Am PC: Pfeiltasten, Leertaste = Pause.</p>
+ <p class="note">Mit eigener Musik, die im Handy erzeugt wird. Am PC: Pfeiltasten, Leertaste = Pause.</p>
  <p style="font-weight:700;margin:14px 0 8px">Tempo</p><div class="modes"><button class="btn" data-v="5"><span>Gemütlich</span><small>viel Lesezeit</small></button><button class="btn main" data-v="6.5"><span>Normal</span></button><button class="btn sand" data-v="8.5"><span>Schnell</span><small>für Profis</small></button></div>${S.runBest?`<p class="note">Rekord: ${S.runBest} Punkte</p>`:''}</div>`;
  for(const b of document.querySelectorAll('[data-v]'))b.onclick=()=>runGo(+b.dataset.v)}
-async function runGo(v){if(S.gfx!=='2d'){$('app').querySelector('.card').insertAdjacentHTML('beforeend','<p class="note" id="ld3">3D wird geladen …</p>');await G3Dp;if(use3D()){G3D.runner(v*1.35,runPool());return}}runStart(v)}
+async function runGo(v){if(S.gfx!=='2d'){$('app').querySelector('.card').insertAdjacentHTML('beforeend','<p class="note" id="ld3">3D wird geladen …</p>');await G3Dp;if(use3D()){G3D.runner(v*1.6,runPool());return}}runStart(v)}
 function runPool(){const ALL=[...IT,...CATMC].filter(it=>it.t==='mc');let pool=ALL.filter(it=>sel.has(it.k));if(pool.length<8)pool=ALL;
  const w=shuf(pool.filter(it=>st(it.id).w)),nw=shuf(pool.filter(it=>!S.box[it.id])),rest=shuf(pool.filter(it=>S.box[it.id]&&!st(it.id).w)).sort((a,b)=>st(a.id).b-st(b.id).b);return[...w,...nw,...rest]}
 function runStart(v0){
