@@ -626,8 +626,8 @@ function leaveGame(){document.body.classList.remove('playing','runner');if(F&&F.
 // ---------- Fragenkataloge ----------
 const K17=(window.K17||[]).map(q=>({...q,id:'k17_'+q.n}));
 const k17txt=q=>q.a.map(l=>l.replace(/^[•\-–]\s*/,'')).join(' · ');
-const CATMC=(()=>{const out=[];for(const q of K17){const r=k17txt(q);if(r.length>150||r.length<3)continue;
- let pool=K17.filter(o=>o.n!==q.n&&o.k===q.k).map(k17txt).filter(t=>t.length<=170&&t!==r);if(pool.length<3)pool=K17.filter(o=>o.n!==q.n).map(k17txt).filter(t=>t.length<=170&&t!==r);
+const CATMC=(()=>{const out=[];for(const q of K17){const r=k17txt(q);if(r.length>230||r.length<3)continue;
+ let pool=K17.filter(o=>o.n!==q.n&&o.k===q.k).map(k17txt).filter(t=>t.length<=250&&t!==r);if(pool.length<3)pool=K17.filter(o=>o.n!==q.n).map(k17txt).filter(t=>t.length<=250&&t!==r);
  const w=pool.map(t=>[t,Math.abs(t.length-r.length)+Math.random()*40]).sort((a,b)=>a[1]-b[1]).slice(0,4).map(x=>x[0]);
  out.push({t:'mc',n:q.n,k:q.k,q:q.q,r,w,id:'k17mc_'+q.n,src:'Katalog 2017'})}return out})();
 function ansHTML(q){let h='',ul=[];const fl=()=>{if(ul.length){h+=`<ul>${ul.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`;ul=[]}};
@@ -984,7 +984,7 @@ function bannerH(x,W,H,D,draw){const g=RN.ask;if(!g)return 0;const fs=15.5*D;x.f
 
 const fx=(k,ms)=>{if(window.G3D){if(k)G3D.sfx(k);if(ms)G3D.buzz(ms)}};
 const use3D=()=>S.gfx!=='2d'&&!!window.G3D&&G3D.ok();
-window.G3Dp=import('./g3d.js?v=5').then(m=>(window.G3D=m)).catch(e=>{console.warn('3D nicht geladen',e);return null});
+window.G3Dp=import('./g3d.js?v=6').then(m=>(window.G3D=m)).catch(e=>{console.warn('3D nicht geladen',e);return null});
 window.HG={get S(){return S},get F(){return F},grade,save,shuf,esc,toast,hud,sheet,leaveGame,gameShell,dayNum,Wt,setRN:v=>{RN=v},runPool,solFor:it=>solFor(it)};
 window.dbg={get F(){return F},get R(){return RN}};home();
 }

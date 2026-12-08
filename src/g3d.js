@@ -84,8 +84,8 @@ function amb(rain, river, over = 0) {
     AU.amb = { rain: mk('highpass', 1300, .3), river: mk('lowpass', 320, .7), over: mk('bandpass', 850, .6), wind: mk('bandpass', 420, 3) };
   }
   const t = c.currentTime, a = AU.amb;
-  a.rain.g.gain.setTargetAtTime(rain * .025, t, .3); a.river.g.gain.setTargetAtTime(river * .08, t, .3);
-  a.over.g.gain.setTargetAtTime(over * .25, t, .15); a.wind.g.gain.setTargetAtTime(rain * .01, t, .5);
+  a.rain.g.gain.setTargetAtTime(rain * .006, t, .3); a.river.g.gain.setTargetAtTime(river * .03, t, .3);
+  a.over.g.gain.setTargetAtTime(over * .25, t, .15); a.wind.g.gain.setTargetAtTime(0, t, .5);
   a.wind.f.frequency.setTargetAtTime(320 + 180 * Math.sin(t * .3), t, 1);
 }
 
@@ -464,7 +464,7 @@ export function runner(v0, pool) {
   const R = {
     q: pool, qi: 0, v0, v: v0 * .75, vt: v0, dist: 0, lane: 1, px: 1, y: 0, vy: 0, roll: 0, rollQ: 0,
     lives: 3, shield: 0, mag: 0, boot: 0, x2: 0, score: 0, drops: 0, streak: 0, ok: 0, n: 0, xp: 0,
-    paused: false, over: false, ended: false, ents: [], nz: 26, gz: 95, gateEvery: Math.max(200, v0 * 20), ask: null, askShown: 0,
+    paused: false, over: false, ended: false, ents: [], nz: 26, gz: 70, gateEvery: Math.max(110, v0 * 11), ask: null, askShown: 0,
     ts: 1, tsT: 1, inv: 0, shake: 0, raf: 0, ro: null, wrongs: [], ph: 0, lastPow: 60, t: 0, last: performance.now(), busy: [0, 0, 0], flash: 0, hudS: ''
   };
   R.ro = E.ro;
