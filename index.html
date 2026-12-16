@@ -642,8 +642,14 @@ function ansHTML(q){let h='',ul=[];const fl=()=>{if(ul.length){h+=`<ul>${ul.map(
  for(const l of q.a){if(/^[•\-–]\s*/.test(l))ul.push(l.replace(/^[•\-–]\s*/,''));else{fl();h+=`<p>${esc(l)}</p>`}}fl();return`<div class="kans">${h}</div>`}
 function catSheet(q){$('sheetIn').innerHTML=`<div class="bar"><b style="color:var(--river)">Katalog 2017 · Frage ${q.n} · Kap. ${q.k} ${esc(CH[q.k])}</b><button class="btn" id="shx">Schließen</button></div><p class="q" style="font-size:20px">${esc(q.q)}</p>${ansHTML(q)}`;
  $('sheet').classList.remove('hidden');$('shx').onclick=()=>$('sheet').classList.add('hidden')}
-function solFor(it){if(!it.src)return sheet(it.n);const q=K17.find(x=>x.n===it.n);if(q)catSheet(q)}
+function solFor(it){if(!it.src)return sheet(it.n);if(it.src==='Mündliche 2023'){const m=KM.find(x=>x.n===it.n);if(m)kmSheet(m);return}const q=K17.find(x=>x.n===it.n);if(q)catSheet(q)}
 const KM=(window.KM||[]);
+const kmPlain=t=>!/[<>]/.test(t)&&t.length<=260;
+const KMMC=(()=>{const ok=KM.filter(q=>kmPlain(q.kh));return ok.map(q=>{const same=ok.filter(o=>o.n!==q.n);
+ const w=same.map(o=>[o.kh,Math.abs(o.kh.length-q.kh.length)+(o.k===q.k?-30:0)+Math.random()*50]).sort((a,b)=>a[1]-b[1]).slice(0,4).map(x=>x[0]);
+ return{t:'mc',n:q.n,k:q.k,q:q.q,r:q.kh,w,id:'kmmc_'+q.n,src:'Mündliche 2023'}})})();
+function kmSheet(q){$('sheetIn').innerHTML=`<div class="bar"><b style="color:var(--river)">Mündliche 2023 · Frage ${q.n} · Kap. ${q.k} ${esc(CH[q.k])}</b><button class="btn" id="shx">Schließen</button></div><p class="q" style="font-size:20px">${esc(q.q)}</p>${kmHTML(q)}`;
+ $('sheet').classList.remove('hidden');$('shx').onclick=()=>$('sheet').classList.add('hidden')}
 const KMN=c=>c==='k17'?'Katalog 2017':c==='km'?'Mündliche 2023':'Schriftlich 2023';
 function kmHTML(q){return`<p class="kern"><small style="display:block;font-weight:700;opacity:.75">Zuerst sagen</small>${q.kh}</p><div class="kans km">${q.h}</div>${q.nh?`<div class="nach"><b>Mögliche Nachfragen</b><ul>${q.nh}</ul></div>`:''}${q.img.map(([s,w,h])=>`<div class="img kmimg"><img src="${esc(s)}" width="${w}" height="${h}" style="--w:${w}" alt="Skizze Frage ${q.n}" loading="lazy"></div>`).join('')}`}
 let KC=null;
@@ -684,7 +690,7 @@ let F=null;
 const yOf=v=>190-v*10,COLX=i=>22+i*74;
 async function floodStart(){if(S.gfx!=='2d')await G3Dp;floodStart0()}
 function floodStart0(){
- const ALL=[...IT,...CATMC];let pool=ALL.filter(it=>(it.t==='mc'||it.t==='tf')&&sel.has(it.k));if(pool.length<8)pool=ALL.filter(it=>it.t==='mc'||it.t==='tf');
+ const ALL=[...IT,...CATMC,...KMMC];let pool=ALL.filter(it=>(it.t==='mc'||it.t==='tf')&&sel.has(it.k));if(pool.length<8)pool=ALL.filter(it=>it.t==='mc'||it.t==='tf');
  const w=shuf(pool.filter(it=>st(it.id).w)),nw=shuf(pool.filter(it=>!S.box[it.id])),rest=shuf(pool.filter(it=>S.box[it.id]&&!st(it.id).w)).sort((a,b)=>st(a.id).b-st(b.id).b);
  F={q:[...w,...nw,...rest],qi:0,wave:1,t:0,T:100,h:[4,4,4,4,4],stock:6,dmg:0,sg:[0,0,0,0,0],warn:[0,0,0,0,0],sgT:[0,0,0,0,0],next:6,pumps:1,pump:[0,0,0,0,0],arm:false,streak:0,xp:0,ok:0,n:0,paused:false,over:false,last:0,raf:0,wrongs:[]};
  gameShell('Hochwasser-Einsatz');
@@ -868,10 +874,13 @@ function runSetup(){gameShell('Deichlauf');hud(`<button class="pill" style="bord
  $('app').innerHTML=`<div class="card"><p class="q" style="margin-top:0">Lauf über den Deich</p>
  <ul class="how"><li><b>Wisch links/rechts</b> = Spur wechseln. <b>Hoch</b> = Springen über Treibholz und Wellen. <b>Runter</b> = Rutschen unter Absperrungen (in der Luft: schnell runter).</li><li>Sandsackwände und Pumpenwagen musst du umlaufen. Wagen kommen dir entgegen, Treibholz rollt quer über den Deich. Das Tempo steigt mit jedem Meter.</li><li>Power-ups: <b>Weste</b> schützt einmal, <b>Magnet</b> zieht Tropfen an, <b>Gummistiefel</b> = Supersprung über Wände, <b>×2</b> doppelte Punkte.</li><li>Vor jedem Tor <b>bleibt die Zeit stehen</b>. Tipp die richtige Antwort an, dann läufst du durch diese Spur.</li><li>Falsche Antwort oder Treffer kostet einen Rettungsring. 5 Richtige in Folge geben einen zurück.</li></ul>
  <p class="note">Mit eigener Musik, die im Handy erzeugt wird. Am PC: Pfeiltasten, Leertaste = Pause.</p>
+ <p style="font-weight:700;margin:14px 0 8px">Fragen aus</p><div class="tgl" id="rSrc">${RSRC.map(([k,l])=>`<button class="btn${(S.runSrc||'all')===k?' main':''}" data-src="${k}">${l}</button>`).join('')}</div>
  <p style="font-weight:700;margin:14px 0 8px">Tempo</p><div class="modes"><button class="btn" data-v="5"><span>Gemütlich</span><small>viel Lesezeit</small></button><button class="btn main" data-v="6.5"><span>Normal</span></button><button class="btn sand" data-v="8.5"><span>Schnell</span><small>für Profis</small></button></div>${S.runBest?`<p class="note">Rekord: ${S.runBest} Punkte</p>`:''}</div>`;
- for(const b of document.querySelectorAll('[data-v]'))b.onclick=()=>runGo(+b.dataset.v)}
+ for(const b of document.querySelectorAll('[data-v]'))b.onclick=()=>runGo(+b.dataset.v);
+ for(const b of document.querySelectorAll('[data-src]'))b.onclick=()=>{S.runSrc=b.dataset.src;save();runSetup()}}
 async function runGo(v){if(S.gfx!=='2d'){$('app').querySelector('.card').insertAdjacentHTML('beforeend','<p class="note" id="ld3">3D wird geladen …</p>');await G3Dp;if(use3D()){G3D.runner(v*1.6,runPool());return}}runStart(v)}
-function runPool(){const ALL=[...IT,...CATMC].filter(it=>it.t==='mc');let pool=ALL.filter(it=>sel.has(it.k));if(pool.length<8)pool=ALL;
+const RSRC=[['all','Alle'],['k23','Schriftlich 2023'],['k17','Katalog 2017'],['km','Mündliche 2023']];
+function runPool(){const src=S.runSrc||'all',ALL=[...IT,...CATMC,...KMMC].filter(it=>it.t==='mc'&&(src==='all'||(src==='k23'&&!it.src)||(src==='k17'&&it.src==='Katalog 2017')||(src==='km'&&it.src==='Mündliche 2023')));let pool=ALL.filter(it=>sel.has(it.k));if(pool.length<8)pool=ALL;
  const w=shuf(pool.filter(it=>st(it.id).w)),nw=shuf(pool.filter(it=>!S.box[it.id])),rest=shuf(pool.filter(it=>S.box[it.id]&&!st(it.id).w)).sort((a,b)=>st(a.id).b-st(b.id).b);return[...w,...nw,...rest]}
 function runStart(v0){
  let pool=IT.filter(it=>it.t==='mc'&&sel.has(it.k));if(pool.length<8)pool=IT.filter(it=>it.t==='mc');
