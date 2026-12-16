@@ -519,7 +519,7 @@ function home(){document.body.classList.remove('playing');
  <p class="note">Tippe Kapitel an, um nur diese zu üben. Alles leer heißt alle. Fortschritt bleibt nur in diesem Browser gespeichert.</p></div>
  <div class="card" style="margin-top:18px"><b>So geht's</b><p style="margin:6px 0 0;font-size:16px">Alle Spiele nutzen dieselben Fragen. Was du falsch machst, landet im Fehlerstapel und kommt wieder, bis es sitzt. XP aus allen Spielen lassen deinen Deich wachsen.</p>
  <div class="tgl"><button class="btn" id="tSnd">Ton: ${S.snd===false?'aus':'an'}</button><button class="btn" id="tMus">Musik: ${S.mus===false?'aus':'an'}</button><button class="btn" id="tGfx">Grafik: ${S.gfx==='2d'?'einfach':'3D'}</button></div>
- <button class="link" id="reset">Fortschritt zurücksetzen</button></div>`;
+ <button class="link" id="reset">Fortschritt zurücksetzen</button><p class="note" style="margin-top:4px">App-Version 14</p></div>`;
  $('k17go').onclick=()=>katStart('k17');$('k23go').onclick=()=>katStart('k23');$('kmgo').onclick=()=>katStart('km');$('kBr').onclick=katBrowse;
  $('tSnd').onclick=()=>{S.snd=S.snd===false;save();window.G3D&&G3D.setSound(S.snd!==false);home()};$('tMus').onclick=()=>{S.mus=S.mus===false;save();window.G3D&&G3D.setMusic(S.mus!==false);home()};$('tGfx').onclick=()=>{S.gfx=S.gfx==='2d'?'3d':'2d';save();home()};
  $('gFlood').onclick=floodStart;$('gRun').onclick=runSetup;$('gBars').onclick=barsStart;$('gDia').onclick=diaStart;$('mMix').onclick=()=>start('mix');$('mErr').onclick=()=>start('err');$('mCalc').onclick=()=>start('calc');$('mExam').onclick=examSetup;
@@ -1010,7 +1010,10 @@ window.dbg={get F(){return F},get R(){return RN}};home();
 }
 </script>
 <script>
-if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let rl=0;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=1;location.reload()}});
+ const up=()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
+ addEventListener('load',up);document.addEventListener('visibilitychange',()=>{if(!document.hidden)up()})}
 document.addEventListener('gesturestart',e=>e.preventDefault());
 </script>
 </body>
